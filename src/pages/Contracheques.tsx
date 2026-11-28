@@ -13,6 +13,7 @@ import { processarPDFContracheques, type FuncionarioMatch, normalizar, type Resu
 import { useTenantContext } from '@/contexts/TenantContext';
 import { formatarTimestampDataHora } from '@/utils/formatTimestamp';
 import { certificarArquivoPDF } from '@/utils/certificarPDF';
+import { TIPOS_CONTRACHEQUE, tituloContracheque, sufixoArquivoContracheque, type TipoContracheque } from '@/utils/contrachequeTipo';
 
 const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -24,11 +25,13 @@ export default function Contracheques() {
   const hoje = new Date();
   const [mes, setMes] = useState(hoje.getMonth() + 1);
   const [ano, setAno] = useState(hoje.getFullYear());
+  // Tipo do holerite: mensal ou parcelas do 13º salário
+  const [tipo, setTipo] = useState<TipoContracheque>('mensal');
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [processando, setProcessando] = useState(false);
   const [resultado, setResultado] = useState<ResultadoProcessamento | null>(null);
 
-  const { data: lista, isLoading } = useContrachequesAdmin(mes, ano);
+  const { data: lista, isLoading } = useContrachequesAdmin(mes, ano, tipo);
   const deleteMut = useDeleteContracheque();
 
   const anos = Array.from({ length: 6 }, (_, i) => hoje.getFullYear() - i);
@@ -80,9 +83,9 @@ export default function Contracheques() {
       for (const h of res.holerites) {
         let pdfBytes: Uint8Array;
         try {
-          pdfBytes = await certificarArquivoPDF(h.pdfBytes, { tipo: 'relatorio', titulo: `Contracheque — ${h.funcionarioNome} — ${mes}/${ano}`, referenciaId: h.funcionarioId, referenciaTabela: 'funcionarios', tenantId });
+          pdfBytes = await certificarArquivoPDF(h.pdfBytes, { tipo: 'relatorio', titulo: `${tituloContracheque(tipo, mes, ano)} — ${h.funcionarioNome}`, referenciaId: h.funcionarioId, referenciaTabela: 'funcionarios', tenantId });
         } catch { falhas++; continue; }
-        const path = `${tenantId}/${h.funcionarioId}/${ano}-${String(mes).padStart(2, '0')}.pdf`;
+        const path = `${tenantId}/${h.funcionarioId}/${ano}-${String(mes).padStart(2, '0')}${sufixoArquivoContracheque(tipo)}.pdf`;
         const { error: upErr } = await supabase.storage
           .from('contracheques')
           .upload(path, new Blob([pdfBytes as BlobPart], { type: 'application/pdf' }), {
@@ -98,11 +101,12 @@ export default function Contracheques() {
             funcionario_id: h.funcionarioId,
             mes,
             ano,
+            tipo,
             path,
             paginas: h.paginas.length + 1,
             tamanho_bytes: pdfBytes.byteLength,
             enviado_por: uid,
-          }, { onConflict: 'tenant_id,funcionario_id,mes,ano' });
+          }, { onConflict: 'tenant_id,funcionario_id,mes,ano,tipo' });
         if (dbErr) { falhas++; continue; }
         sucesso++;
       }
@@ -144,9 +148,20 @@ export default function Contracheques() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div>
-              <Label>Mês de referência</Label>
+              <Label>Tipo</Label>
+              <Select value={tipo} onValueChange={(v) => setTipo(v as TipoContracheque)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TIPOS_CONTRACHEQUE.map((t) => (
+                    <SelectItem key={t.valor} value={t.valor}>{t.rotulo}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>{tipo === 'mensal' ? 'Mês de referência' : 'Mês do pagamento'}</Label>
               <Select value={String(mes)} onValueChange={(v) => setMes(Number(v))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -213,7 +228,7 @@ export default function Contracheques() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" /> Holerites de {MESES[mes - 1]}/{ano}
+            <FileText className="w-5 h-5" /> {tipo === 'mensal' ? `Holerites de ${MESES[mes - 1]}/${ano}` : `${tituloContracheque(tipo, mes, ano)} (pago em ${MESES[mes - 1]})`}
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -74,7 +74,7 @@ export default function MeusContracheques() {
                   >
                     <div>
                       <div className="font-semibold">
-                        {MESES[c.mes - 1]} / {c.ano}
+                        {c.tipo === '13_1' ? `13º salário — 1ª parcela / ${c.ano}` : c.tipo === '13_2' ? `13º salário — 2ª parcela / ${c.ano}` : `${MESES[c.mes - 1]} / ${c.ano}`}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         Disponibilizado em {formatarTimestampDataHora(c.created_at)}

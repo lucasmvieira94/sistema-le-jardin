@@ -7,6 +7,7 @@ export interface ContrachequeAdmin {
   funcionario_nome?: string;
   mes: number;
   ano: number;
+  tipo: string;
   path: string;
   paginas: number | null;
   tamanho_bytes: number | null;
@@ -16,15 +17,16 @@ export interface ContrachequeAdmin {
 /**
  * Lista contracheques (admin) por mês/ano.
  */
-export function useContrachequesAdmin(mes: number, ano: number) {
+export function useContrachequesAdmin(mes: number, ano: number, tipo = 'mensal') {
   return useQuery({
-    queryKey: ['contracheques-admin', mes, ano],
+    queryKey: ['contracheques-admin', mes, ano, tipo],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('contracheques')
         .select('*, funcionarios(nome_completo)')
         .eq('mes', mes)
         .eq('ano', ano)
+        .eq('tipo', tipo)
         .order('created_at', { ascending: false });
       if (error) throw error;
       return (data || []).map((c: any) => ({
@@ -54,6 +56,7 @@ export function useMeusContracheques(funcionarioId: string | null) {
         path: string;
         paginas: number | null;
         created_at: string;
+        tipo: string;
       }>;
     },
     enabled: !!funcionarioId,

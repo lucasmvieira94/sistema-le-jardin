@@ -1757,6 +1757,7 @@ export type Database = {
           path: string
           tamanho_bytes: number | null
           tenant_id: string
+          tipo: string
           updated_at: string
         }
         Insert: {
@@ -1770,6 +1771,7 @@ export type Database = {
           path: string
           tamanho_bytes?: number | null
           tenant_id: string
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -1783,6 +1785,7 @@ export type Database = {
           path?: string
           tamanho_bytes?: number | null
           tenant_id?: string
+          tipo?: string
           updated_at?: string
         }
         Relationships: [
@@ -6871,6 +6874,7 @@ export type Database = {
           mes: number
           paginas: number
           path: string
+          tipo: string
         }[]
       }
       get_minhas_folhas_ponto: {
@@ -7538,6 +7542,10 @@ export type Database = {
         Returns: undefined
       }
       somar_pausas: { Args: { p_pausas: Json }; Returns: string }
+      titulo_contracheque: {
+        Args: { _ano: number; _mes: number; _tipo: string }
+        Returns: string
+      }
       validar_acesso_funcionario: {
         Args: { p_codigo: string }
         Returns: {
