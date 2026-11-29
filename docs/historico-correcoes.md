@@ -1,5 +1,10 @@
 # Histórico de correções e prevenção
 
+## 28/11/2026 — Gamificação sem funcionários desligados
+- Ranking, indicadores e resgates pendentes usam vínculo interno com funcionários ativos; os registros históricos e saldos não são apagados. O seletor de lançamento já consultava somente ativos.
+- Evidência: dois testes aprovados das consultas PostgREST reais do hook, cobrindo ranking/indicadores e resgates pendentes; compilação OK. Nenhum erro correspondente encontrado no monitor.
+- Limite: sessão autenticada de gestor não disponível para conferir a tela com dados reais; nenhuma política ou cálculo de pontuação foi alterado.
+
 ## 28/11/2026 — Aditivos de prorrogação
 - Contratos de residentes e distratos ganham Aditivos / Prorrogar: nova data determinada, condições livres, histórico e impressão/PDF certificado/envio para assinatura.
 - RPC atômica exige gestor da instituição, bloqueia prazo não posterior, conflito e contrato encerrado. Solicitação repetida usa o mesmo identificador. Dados jurídicos ficam em snapshot imutável; prazo prorrogado separado preserva certificados originais e orienta alertas e encerramento automático do distrato.

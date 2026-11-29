@@ -141,8 +141,9 @@ export function useGamificacaoAdmin() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     const [profilesRes, resgatesRes, rewardsRes] = await Promise.all([
-      supabase.from('gamification_profiles').select('*, funcionarios(nome_completo, funcao)').order('xp_total', { ascending: false }),
-      supabase.from('gamification_resgates').select('*, funcionarios(nome_completo), gamification_rewards(nome, custo_moedas)').eq('status', 'pendente').order('created_at', { ascending: true }),
+      // O vínculo interno exclui desligados também dos totais, sem apagar seu histórico.
+      supabase.from('gamification_profiles').select('*, funcionarios!inner(nome_completo, funcao)').eq('funcionarios.ativo', true).order('xp_total', { ascending: false }),
+      supabase.from('gamification_resgates').select('*, funcionarios!inner(nome_completo), gamification_rewards(nome, custo_moedas)').eq('funcionarios.ativo', true).eq('status', 'pendente').order('created_at', { ascending: true }),
       supabase.from('gamification_rewards').select('*').order('custo_moedas', { ascending: true }),
     ]);
     if (profilesRes.data) setProfiles(profilesRes.data as any);
