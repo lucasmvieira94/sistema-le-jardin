@@ -65,7 +65,7 @@ export default function AlertasEscalas() {
           .from('afastamentos')
           .select('funcionario_id, tipo_periodo, quantidade_dias')
           .lte('data_inicio', hoje)
-          .gte('data_fim', hoje);
+          .or(`data_fim.is.null,data_fim.gte.${hoje}`);
 
         if (afastamentosHoje?.length) {
           alertasEncontrados.push({

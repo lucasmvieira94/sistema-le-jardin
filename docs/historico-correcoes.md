@@ -116,3 +116,8 @@ Em **Histórico de erros**, selecionar **Resolvidos** para consultar correção,
 - Problema: cada signatário recebia um bloco próprio, com QR repetido, que podia cair em uma página separada; faltavam CPF e local.
 - Correção: rodapé único (assinaturas + QR/código/CRC) na última página, com o texto "Documento AUTÊNTICO", nome, cargo, CPF mascarado, horário de Brasília e local (Cidade/UF de Configurações). Vale para o PDF final do servidor e para o download feito no navegador.
 - Evidência: 12 testes do rodapé e do certificarPDF e 4 testes Deno do PDF final passaram. Vias já salvas não foram geradas de novo.
+
+## PONTO-AFAST-001 — Afastamento sem data de término ignorado (30/11/2026)
+- Sintoma: monitoramento de ponto apontava falta de colaboradora afastada por tempo indeterminado.
+- Causa: consultas filtravam `data_fim >= início`, o que descarta `data_fim` nulo.
+- Correção: `or(data_fim.is.null, data_fim.gte...)` em monitoramento do ponto, análise de condutas e alertas de escalas.

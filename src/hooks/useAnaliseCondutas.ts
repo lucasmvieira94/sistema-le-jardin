@@ -101,7 +101,7 @@ export function useAnaliseCondutas(diasAnalise = 30) {
           .from("afastamentos")
           .select("funcionario_id, data_inicio, data_fim")
           .lte("data_inicio", dataFimStr)
-          .gte("data_fim", dataInicio);
+          .or(`data_fim.is.null,data_fim.gte.${dataInicio}`);
 
         // Histórico de escalas: cada dia é lido pela escala vigente naquele dia
         const { data: historicoEscalas } = await (supabase as any)

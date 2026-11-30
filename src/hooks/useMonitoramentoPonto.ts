@@ -40,7 +40,7 @@ export function useMonitoramentoPonto(dias = 7) {
           .gte("data", inicio).lte("data", hoje).limit(5000),
         db.from("afastamentos")
           .select("id, funcionario_id, data_inicio, data_fim, tipos_afastamento:tipo_afastamento_id(descricao), afastamentos_anexos(id, revogado_em)")
-          .lte("data_inicio", hoje).gte("data_fim", inicio),
+          .lte("data_inicio", hoje).or(`data_fim.is.null,data_fim.gte.${inicio}`),
         db.from("justificativas_atraso").select("funcionario_id, data").gte("data", inicio),
         db.from("folhas_ponto").select("funcionario_id, mes, ano, confirmado").eq("mes", mesAnt).eq("ano", anoAnt),
         // Períodos de escala que tocam a janela analisada
