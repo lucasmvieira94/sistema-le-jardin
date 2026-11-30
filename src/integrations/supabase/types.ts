@@ -7095,6 +7095,25 @@ export type Database = {
         }
         Returns: string
       }
+      portal_catalogo_adicionar: {
+        Args: {
+          p_dosagem?: string
+          p_forma?: string
+          p_nome: string
+          p_principio?: string
+        }
+        Returns: string
+      }
+      portal_catalogo_medicamentos: {
+        Args: never
+        Returns: {
+          dosagem: string
+          forma_farmaceutica: string
+          id: string
+          nome: string
+          principio_ativo: string
+        }[]
+      }
       portal_criar_observacao: {
         Args: { p_residente_id: string; p_texto: string; p_valida_ate?: string }
         Returns: string

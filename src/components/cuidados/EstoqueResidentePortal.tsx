@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Package, Trash2 } from "lucide-react";
+import { Plus, Package, Trash2, BookPlus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,6 +24,28 @@ export default function EstoqueResidentePortal({ onAlterado }: { onAlterado: () 
   const [salvando, setSalvando] = useState(false);
   const [remover, setRemover] = useState<ItemEstoque | null>(null);
   const [motivo, setMotivo] = useState("");
+  // Catálogo da instituição: sugere nomes já usados para não redigitar remédios repetidos
+  const [catalogo, setCatalogo] = useState<{ id: string; nome: string; dosagem: string | null; forma_farmaceutica: string | null }[]>([]);
+  const [novoCat, setNovoCat] = useState<{ nome: string; dosagem: string; forma: string; principio: string } | null>(null);
+  const carregarCatalogo = () => {
+    supabase.rpc("portal_catalogo_medicamentos" as any).then(({ data }) => setCatalogo((data as any[]) ?? []));
+  };
+  useEffect(carregarCatalogo, []);
+
+  /** Inclui no catálogo; se o nome já existir, reaproveita o mesmo item. */
+  const salvarCatalogo = async () => {
+    if (!novoCat) return;
+    setSalvando(true);
+    const { error } = await supabase.rpc("portal_catalogo_adicionar" as any, {
+      p_nome: novoCat.nome, p_dosagem: novoCat.dosagem || null, p_forma: novoCat.forma || null, p_principio: novoCat.principio || null,
+    });
+    setSalvando(false);
+    if (error) { toast({ title: "Não foi possível salvar no catálogo", description: error.message, variant: "destructive" }); return; }
+    toast({ title: "Medicamento salvo no catálogo" });
+    setF((s) => ({ ...s, nome: novoCat.nome.trim() }));
+    setNovoCat(null);
+    carregarCatalogo();
+  };
 
   /** Pede ao gestor a remoção; o remédio some do estoque até a decisão. */
   const pedirRemocao = async () => {
@@ -67,9 +89,14 @@ export default function EstoqueResidentePortal({ onAlterado }: { onAlterado: () 
           <p className="text-sm font-semibold">Dar entrada no estoque</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <Label>Medicamento *</Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label>Medicamento * <span className="font-normal text-muted-foreground">(escolha do catálogo ou digite)</span></Label>
+                <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => setNovoCat({ nome: f.nome, dosagem: "", forma: "", principio: "" })}>
+                  <BookPlus className="mr-1 h-4 w-4" />Novo no catálogo
+                </Button>
+              </div>
               <Input list="meds-estoque" value={f.nome} maxLength={120} onChange={(e) => setF((s) => ({ ...s, nome: e.target.value }))} placeholder="Ex.: Losartana 50mg" />
-              <datalist id="meds-estoque">{(itens ?? []).map((i) => <option key={i.estoque_id} value={i.nome} />)}</datalist>
+              <datalist id="meds-estoque">{catalogo.map((m) => <option key={m.id} value={m.nome}>{[m.dosagem, m.forma_farmaceutica].filter(Boolean).join(" · ")}</option>)}</datalist>
             </div>
             <div><Label>Quantidade (unidades) *</Label><Input type="number" min={1} inputMode="numeric" value={f.qtd} onChange={(e) => setF((s) => ({ ...s, qtd: e.target.value }))} /></div>
             <div><Label>Lote</Label><Input value={f.lote} maxLength={40} onChange={(e) => setF((s) => ({ ...s, lote: e.target.value }))} /></div>
@@ -100,6 +127,27 @@ export default function EstoqueResidentePortal({ onAlterado }: { onAlterado: () 
           ))}
         </div>
       </>)}
+
+      <Dialog open={!!novoCat} onOpenChange={(o) => !o && setNovoCat(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Novo medicamento no catálogo</DialogTitle>
+            <DialogDescription>Fica disponível para todos os residentes na hora de dar entrada no estoque.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div><Label htmlFor="cat-nome">Nome *</Label><Input id="cat-nome" maxLength={120} value={novoCat?.nome ?? ""} onChange={(e) => setNovoCat((s) => s && { ...s, nome: e.target.value })} placeholder="Ex.: Losartana 50mg" /></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div><Label htmlFor="cat-dos">Dosagem</Label><Input id="cat-dos" maxLength={60} value={novoCat?.dosagem ?? ""} onChange={(e) => setNovoCat((s) => s && { ...s, dosagem: e.target.value })} placeholder="50mg" /></div>
+              <div><Label htmlFor="cat-forma">Forma</Label><Input id="cat-forma" maxLength={60} value={novoCat?.forma ?? ""} onChange={(e) => setNovoCat((s) => s && { ...s, forma: e.target.value })} placeholder="Comprimido" /></div>
+            </div>
+            <div><Label htmlFor="cat-pa">Princípio ativo</Label><Input id="cat-pa" maxLength={120} value={novoCat?.principio ?? ""} onChange={(e) => setNovoCat((s) => s && { ...s, principio: e.target.value })} /></div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNovoCat(null)}>Cancelar</Button>
+            <Button disabled={salvando || (novoCat?.nome.trim().length ?? 0) < 2} onClick={salvarCatalogo}>{salvando ? "Salvando..." : "Salvar no catálogo"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!remover} onOpenChange={(o) => !o && setRemover(null)}>
         <DialogContent>
