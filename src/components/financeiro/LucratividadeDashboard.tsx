@@ -7,6 +7,7 @@ import {
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
   PieChart, Pie, Cell, BarChart, Bar,
 } from "recharts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIAS } from "@/hooks/financeiro/useContasPagar";
 import { calcularMovimentoMensal } from "@/utils/lucratividade";
 
@@ -47,15 +48,19 @@ export default function LucratividadeDashboard() {
   }, []);
 
   const hoje = new Date();
-  const mesAtualKey = hoje.toISOString().slice(0, 7);
-  const mesAnteriorDate = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
-  const mesAnteriorKey = mesAnteriorDate.toISOString().slice(0, 7);
+  const competenciaHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+  // Mês escolhido pelo usuário para os indicadores (padrão: mês corrente).
+  const [mesSelecionado, setMesSelecionado] = useState(competenciaHoje);
+  const mesAtualKey = mesSelecionado;
+  const ehMesCorrente = mesSelecionado === competenciaHoje;
+  const [anoSel, mesSel] = mesSelecionado.split("-").map(Number);
+  const mesAnteriorKey = `${mesSel === 1 ? anoSel - 1 : anoSel}-${String(mesSel === 1 ? 12 : mesSel - 1).padStart(2, "0")}`;
 
   const dadosMensais = useMemo(() => {
     const competencias: string[] = [];
     for (let i = 11; i >= 0; i--) {
       const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-      competencias.push(d.toISOString().slice(0, 7));
+      competencias.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
     }
     return competencias.map((competencia) => ({
       mes: monthLabel(competencia),
@@ -96,8 +101,9 @@ export default function LucratividadeDashboard() {
   }, [contas, mesAtualKey]);
 
   // Projeção de fechamento
-  const diasNoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
-  const diaAtual = hoje.getDate();
+  // Meses fechados não têm projeção: o valor realizado é o fechamento.
+  const diasNoMes = ehMesCorrente ? new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate() : 1;
+  const diaAtual = ehMesCorrente ? hoje.getDate() : 1;
   const projecaoReceita = (mesAtual.receita / diaAtual) * diasNoMes;
   const projecaoDespesa = (mesAtual.despesa / Math.max(diaAtual, 1)) * diasNoMes;
   const projecaoLucro = projecaoReceita - projecaoDespesa;
@@ -138,14 +144,14 @@ export default function LucratividadeDashboard() {
       arr.push({ tipo: "success", texto: `Receita cresceu ${varReceita.toFixed(0)}% em relação ao mês anterior.` });
     }
     if (inadimplencia > 0) {
-      arr.push({ tipo: "warning", texto: `Inadimplência em aberto neste mês: ${fmtBRL(inadimplencia)}. Acione cobranças.` });
+      arr.push({ tipo: "warning", texto: `Inadimplência em aberto no mês: ${fmtBRL(inadimplencia)}. Acione cobranças.` });
     }
     if (contasAVencer30 > 0) {
       arr.push({ tipo: "info", texto: `Próximos 30 dias: ${fmtBRL(contasAVencer30)} em contas a vencer.` });
     }
-    arr.push({ tipo: "info", texto: `Projeção de fechamento: receita ${fmtBRL(projecaoReceita)}, despesa ${fmtBRL(projecaoDespesa)}, lucro ${fmtBRL(projecaoLucro)}.` });
+    if (ehMesCorrente) arr.push({ tipo: "info", texto: `Projeção de fechamento: receita ${fmtBRL(projecaoReceita)}, despesa ${fmtBRL(projecaoDespesa)}, lucro ${fmtBRL(projecaoLucro)}.` });
     return arr;
-  }, [despesasCategoria, mesAtual, margem, varDespesa, varLucro, varReceita, mesAnterior, inadimplencia, contasAVencer30, projecaoReceita, projecaoDespesa, projecaoLucro]);
+  }, [despesasCategoria, mesAtual, margem, varDespesa, varLucro, varReceita, mesAnterior, inadimplencia, contasAVencer30, projecaoReceita, projecaoDespesa, projecaoLucro, ehMesCorrente]);
 
   if (loading) {
     return <div className="flex items-center justify-center py-20 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin mr-2" /> Calculando indicadores...</div>;
@@ -164,6 +170,20 @@ export default function LucratividadeDashboard() {
 
   return (
     <div className="space-y-5">
+      {/* Seletor de mês */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-semibold">Lucratividade de {monthLabel(mesSelecionado)}</h3>
+        <Select value={mesSelecionado} onValueChange={setMesSelecionado}>
+          <SelectTrigger className="w-44" aria-label="Mês"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {[...dadosMensais].reverse().map((d) => (
+              <SelectItem key={d.key} value={d.key}>
+                {new Date(`${d.key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
       {/* KPIs */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card>
