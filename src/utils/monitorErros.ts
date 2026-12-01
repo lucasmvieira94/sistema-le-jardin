@@ -26,6 +26,7 @@ const MODULOS: [string, string][] = [
   ["/controle-temperatura", "Temperatura"], ["/controle-vacinas", "Vacinas"],
   ["/intercorrencias", "Intercorrências"], ["/gestao-intercorrencias", "Intercorrências"],
   ["/painel-intercorrencias", "Intercorrências"],
+  ["/admin-saas/historico-erros", "Histórico de erros"],
   ["/historico-erros", "Histórico de erros"], ["/controle-assinaturas", "Controle de assinaturas"], ["/assinatura", "Assinaturas eletrônicas"], ["/documentos-internos", "Documentos internos"],
   ["/verificar-documento", "Verificação de documentos"],
   ["/relatorios-ia", "Relatórios com IA"], ["/relatorios", "Relatórios"],

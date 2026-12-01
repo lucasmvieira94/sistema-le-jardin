@@ -77,6 +77,7 @@ export function AppSidebar() {
     { titulo: "Residentes e Cuidados", itens: [
       { path: "/residentes", icon: Users, label: "Residentes" },
       { path: "/controle-prontuarios", icon: FileText, label: "Prontuários" },
+      { path: "/configuracao-formulario", icon: Settings, label: "Configurar Prontuários" },
       { path: "/controle-medicamentos", icon: Pill, label: "Medicamentos" },
       { path: "/remocoes-medicamentos", icon: Pill, label: "Aprovações de Remoção" },
       { path: "/controle-fraldas", icon: Baby, label: "Fraldas" },
@@ -113,9 +114,7 @@ export function AppSidebar() {
     ]},
     { titulo: "Administração", itens: [
       { path: "/configuracoes", icon: Settings, label: "Configurações" },
-      { path: "/configuracao-formulario", icon: Settings, label: "Configurar Formulário" },
       { path: "/configuracoes/assinatura", icon: CreditCard, label: "Minha Assinatura" },
-      { path: "/historico-erros", icon: AlertTriangle, label: "Histórico de Erros" },
       { path: "/canal-denuncias", icon: AlertTriangle, label: "Canal de Denúncias" },
     ]},
   ];

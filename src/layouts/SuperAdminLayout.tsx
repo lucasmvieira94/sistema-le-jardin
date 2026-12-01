@@ -2,7 +2,7 @@ import { Outlet, NavLink, useNavigate, useLocation, Navigate } from 'react-route
 import { useEffect } from 'react';
 import { useSuperAdmin } from '@/hooks/saas/useSuperAdmin';
 import { useAuthSession } from '@/hooks/useAuthSession';
-import { Loader2, LayoutDashboard, Building2, Package, Receipt, FileText, ArrowLeft, ShieldAlert, Activity } from 'lucide-react';
+import { Loader2, LayoutDashboard, Building2, Package, Receipt, FileText, ArrowLeft, ShieldAlert, Activity, Bug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +13,7 @@ const NAV = [
   { to: '/admin-saas/assinaturas', label: 'Assinaturas', icon: Receipt },
   { to: '/admin-saas/faturas', label: 'Faturas', icon: FileText },
   { to: '/admin-saas/auditoria-uso', label: 'Auditoria de uso', icon: Activity },
+  { to: '/admin-saas/historico-erros', label: 'Histórico de Erros', icon: Bug },
 ];
 
 export function SuperAdminLayout() {

@@ -48,8 +48,8 @@ export default function AcoesRapidas() {
       cor: "bg-primary/10 hover:bg-primary/20"
     },
     {
-      titulo: "Configurar Formulário",
-      descricao: "Personalizar formulários",
+      titulo: "Configurar Prontuários",
+      descricao: "Personalizar campos do prontuário",
       icon: <Settings className="h-5 w-5" />,
       link: "/configuracao-formulario",
       cor: "bg-accent/10 hover:bg-accent/20"

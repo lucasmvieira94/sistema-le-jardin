@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import { TenantProvider } from "@/contexts/TenantContext";
 import { AdminLayout } from "@/layouts/AdminLayout";
@@ -185,7 +185,7 @@ const App = () => {
               <Route path="/controle-vacinas" element={<ProtectedRoute><ModuleGuard modulo="vacinas"><ControleVacinas /></ModuleGuard></ProtectedRoute>} />
               <Route path="/relatorios-ia" element={<ProtectedRoute><ModuleGuard modulo="relatorios_ia"><RelatoriosIA /></ModuleGuard></ProtectedRoute>} />
               <Route path="/controle-assinaturas" element={<ProtectedRoute><ControleAssinaturas /></ProtectedRoute>} />
-              <Route path="/historico-erros" element={<ProtectedRoute><HistoricoErros /></ProtectedRoute>} />
+              <Route path="/historico-erros" element={<Navigate to="/admin-saas/historico-erros" replace />} />
               <Route path="/remocoes-medicamentos" element={<ProtectedRoute><RemocoesMedicamentos /></ProtectedRoute>} />
               <Route path="/rosa-orientacoes" element={<ProtectedRoute><RosaOrientacoes /></ProtectedRoute>} />
               <Route path="/canal-denuncias" element={<ProtectedRoute><CanalDenuncias /></ProtectedRoute>} />
@@ -202,6 +202,7 @@ const App = () => {
               <Route path="/admin-saas/assinaturas" element={<AssinaturasSaaS />} />
               <Route path="/admin-saas/faturas" element={<FaturasSaaS />} />
               <Route path="/admin-saas/auditoria-uso" element={<AuditoriaUso />} />
+              <Route path="/admin-saas/historico-erros" element={<HistoricoErros />} />
             </Route>
 
             {/* Fallback 404 */}

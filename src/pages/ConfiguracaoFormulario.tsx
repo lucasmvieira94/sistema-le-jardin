@@ -433,7 +433,7 @@ export default function ConfiguracaoFormulario() {
             <div>
               <h1 className="text-xl font-bold flex items-center gap-2">
                 <Settings className="w-6 h-6 text-primary" />
-                Configuração do Formulário
+                Configurar Prontuários
               </h1>
               <p className="text-sm text-muted-foreground">
                 Personalize os campos do prontuário eletrônico

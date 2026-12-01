@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Mover Histórico de Erros para o Painel SaaS, mantendo redirecionamento do endereço antigo
+- [x] Mover e renomear Configurar Prontuários em Residentes e Cuidados, com título e atalho consistentes
+
 - [x] Criar aditivos de prorrogação para contratos de residentes e distratos, com histórico preservado e nova data determinada
 - [x] Integrar PDF certificado, assinatura e prazo vigente; 31 testes aprovados e telas/PDF conferidos com dados fictícios
 - [ ] Validar criação e assinatura de aditivo com gestor real — sessão externa indisponível no ambiente; RPC verificada em banco isolado

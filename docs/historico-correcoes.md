@@ -1,5 +1,11 @@
 # Histórico de correções e prevenção
 
+## 01/12/2026 — Navegação: histórico no SaaS e configuração de prontuários
+- Histórico de Erros saiu do menu do residencial e passou a `/admin-saas/historico-erros`, no layout existente do Painel SaaS; o endereço antigo redireciona ao novo. Políticas e registros do banco não foram alterados.
+- Configurar Formulário passou a Configurar Prontuários em Residentes e Cuidados; título da página e atalho do dashboard acompanham o nome, preservando endereço e funcionamento.
+- Evidências: sete regressões de histórico/monitor aprovadas; compilação OK; navegador confirmou redirecionamento antigo para login com destino SaaS e proteção da configuração, sem erros de execução. Consulta ao monitor não encontrou registros dos módulos pesquisados.
+- Limite: sessão autenticada indisponível neste ambiente; menus e consulta com operador SaaS real não verificados.
+
 ## 01/12/2026 — Filtros na Central de Assinaturas Eletrônicas
 - A tela tinha apenas busca por texto. Foram acrescentados filtros de situação, tipo de documento e período (hoje, 7 dias, 30 dias, este mês, intervalo personalizado com De/Até), chips de situação com contagem, contador "Mostrando X de Y" e "Limpar filtros".
 - Regras em função pura (`src/utils/filtroAssinaturas.ts`): datas comparadas por dia civil em horário de Brasília (nunca o dia de UTC), busca sem acentos e filtros combinados.
