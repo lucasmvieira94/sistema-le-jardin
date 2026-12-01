@@ -1,5 +1,11 @@
 # Histórico de correções e prevenção
 
+## 01/12/2026 — Filtros na Central de Assinaturas Eletrônicas
+- A tela tinha apenas busca por texto. Foram acrescentados filtros de situação, tipo de documento e período (hoje, 7 dias, 30 dias, este mês, intervalo personalizado com De/Até), chips de situação com contagem, contador "Mostrando X de Y" e "Limpar filtros".
+- Regras em função pura (`src/utils/filtroAssinaturas.ts`): datas comparadas por dia civil em horário de Brasília (nunca o dia de UTC), busca sem acentos e filtros combinados.
+- Evidências: 9 testes da função pura; tela montada com dados fictícios confirmou 6→2 (situação), →1 (tipo), →1 (período 27–29/11 combinado com tipo), 0 (busca sem correspondência no recorte) e volta a 6 ao limpar; computador e celular sem sobreposição nem texto cortado; typecheck e compilação OK.
+- Limites: sessão autenticada indisponível (Supabase gerenciado pelo usuário), então a listagem não foi conferida com envelopes reais; nenhuma consulta, política ou documento foi alterado — só a exibição.
+
 ## 28/11/2026 — Gamificação sem funcionários desligados
 - Ranking, indicadores e resgates pendentes usam vínculo interno com funcionários ativos; os registros históricos e saldos não são apagados. O seletor de lançamento já consultava somente ativos.
 - Evidência: dois testes aprovados das consultas PostgREST reais do hook, cobrindo ranking/indicadores e resgates pendentes; compilação OK. Nenhum erro correspondente encontrado no monitor.

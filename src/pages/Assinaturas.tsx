@@ -14,9 +14,16 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  FileSignature, Loader2, Plus, Copy, Send, Ban, FileDown, ShieldCheck, Search,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  FileSignature, Loader2, Plus, Copy, Send, Ban, FileDown, ShieldCheck, Search, X,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  FILTROS_ENVELOPE_PADRAO, PERIODO_LABEL, filtrosAtivos, filtrarEnvelopes,
+  resumoPorStatus, tiposDisponiveis, type PeriodoAssinatura, type FiltrosEnvelope,
+} from '@/utils/filtroAssinaturas';
 import NovoEnvelopeDialog from '@/components/assinaturas/NovoEnvelopeDialog';
 import WhatsAppShareButton from '@/components/whatsapp/WhatsAppShareButton';
 import { gerarPdfDocumentoAssinado } from '@/utils/documentoAssinadoPDF';
@@ -43,7 +50,7 @@ export default function Assinaturas() {
   const cancelar = useCancelarEnvelope();
 
   const [novoAberto, setNovoAberto] = useState(false);
-  const [busca, setBusca] = useState('');
+  const [filtros, setFiltros] = useState<FiltrosEnvelope>(FILTROS_ENVELOPE_PADRAO);
   const [detalhe, setDetalhe] = useState<Envelope | null>(null);
   const [cancelarAlvo, setCancelarAlvo] = useState<Envelope | null>(null);
   const [motivo, setMotivo] = useState('');
@@ -53,15 +60,10 @@ export default function Assinaturas() {
 
   const { data: eventos } = useEventosEnvelope(detalhe?.id);
 
-  const lista = useMemo(() => {
-    const termo = busca.toLowerCase().trim();
-    return (envelopes ?? []).filter(
-      (e) =>
-        !termo ||
-        e.titulo.toLowerCase().includes(termo) ||
-        e.assinatura_signatarios?.some((s) => s.nome.toLowerCase().includes(termo)),
-    );
-  }, [envelopes, busca]);
+  const lista = useMemo(() => filtrarEnvelopes(envelopes ?? [], filtros), [envelopes, filtros]);
+  const resumo = useMemo(() => resumoPorStatus(envelopes ?? []), [envelopes]);
+  const tipos = useMemo(() => tiposDisponiveis(envelopes ?? []), [envelopes]);
+  const totalDocs = envelopes?.length ?? 0;
 
   const copiar = async (token: string) => {
     await navigator.clipboard.writeText(linkAssinatura(token));
@@ -130,10 +132,114 @@ export default function Assinaturas() {
         </Button>
       </div>
 
-      <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Buscar por documento ou signatário..." value={busca} onChange={(e) => setBusca(e.target.value)} />
-      </div>
+      <Card className="p-4 space-y-3">
+        <div className="relative">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9"
+            placeholder="Buscar por documento ou signatário..."
+            value={filtros.busca}
+            onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })}
+          />
+        </div>
+
+        <div className="grid gap-3 grid-cols-1 sm:grid-cols-3">
+          <label className="text-xs space-y-1">
+            Situação
+            <Select value={filtros.status} onValueChange={(v) => setFiltros({ ...filtros, status: v })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todas as situações</SelectItem>
+                {resumo.map((r) => (
+                  <SelectItem key={r.status} value={r.status}>
+                    {STATUS_LABEL[r.status] ?? r.status} ({r.total})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+
+          <label className="text-xs space-y-1">
+            Tipo de documento
+            <Select value={filtros.tipo} onValueChange={(v) => setFiltros({ ...filtros, tipo: v })}>
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os tipos</SelectItem>
+                {tipos.map((t) => (
+                  <SelectItem key={t} value={t}>{TIPO_LABEL[t] ?? t}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+
+          <label className="text-xs space-y-1">
+            Período
+            <Select
+              value={filtros.periodo}
+              onValueChange={(v) => setFiltros({ ...filtros, periodo: v as PeriodoAssinatura })}
+            >
+              <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(PERIODO_LABEL) as PeriodoAssinatura[]).map((p) => (
+                  <SelectItem key={p} value={p}>{PERIODO_LABEL[p]}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+        </div>
+
+        {filtros.periodo === 'personalizado' && (
+          <div className="grid gap-3 grid-cols-2">
+            <label className="text-xs space-y-1">
+              De
+              <Input type="date" value={filtros.de} onChange={(e) => setFiltros({ ...filtros, de: e.target.value })} />
+            </label>
+            <label className="text-xs space-y-1">
+              Até
+              <Input type="date" value={filtros.ate} onChange={(e) => setFiltros({ ...filtros, ate: e.target.value })} />
+            </label>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground">
+            Mostrando {lista.length} de {totalDocs} documento{totalDocs === 1 ? '' : 's'}
+          </p>
+          {filtrosAtivos(filtros) && (
+            <Button size="sm" variant="ghost" onClick={() => setFiltros(FILTROS_ENVELOPE_PADRAO)}>
+              <X className="w-4 h-4 mr-1" /> Limpar filtros
+            </Button>
+          )}
+        </div>
+      </Card>
+
+      {resumo.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setFiltros({ ...filtros, status: 'todos' })}
+            className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+              filtros.status === 'todos'
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border hover:bg-muted'
+            }`}
+          >
+            Todos ({totalDocs})
+          </button>
+          {resumo.map((r) => (
+            <button
+              key={r.status}
+              onClick={() => setFiltros({ ...filtros, status: filtros.status === r.status ? 'todos' : r.status })}
+              className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                filtros.status === r.status
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border hover:bg-muted'
+              }`}
+            >
+              {STATUS_LABEL[r.status] ?? r.status} ({r.total})
+            </button>
+          ))}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="flex justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
@@ -141,7 +247,16 @@ export default function Assinaturas() {
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <FileSignature className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p>Nenhum documento enviado para assinatura ainda.</p>
+            {filtrosAtivos(filtros) ? (
+              <>
+                <p>Nenhum documento corresponde aos filtros aplicados.</p>
+                <Button size="sm" variant="outline" className="mt-3" onClick={() => setFiltros(FILTROS_ENVELOPE_PADRAO)}>
+                  <X className="w-4 h-4 mr-1" /> Limpar filtros
+                </Button>
+              </>
+            ) : (
+              <p>Nenhum documento enviado para assinatura ainda.</p>
+            )}
           </CardContent>
         </Card>
       ) : (
