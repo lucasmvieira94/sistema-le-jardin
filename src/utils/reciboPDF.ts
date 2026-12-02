@@ -331,14 +331,14 @@ export async function gerarReciboPDF(
     } catch {
       try { doc.addImage(logo.data, "JPEG", (pageW - w) / 2, y, w, h); } catch {}
     }
-    y += maxH + 3;
+    y += maxH + 8;
   }
 
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
   doc.text(nomeEmpresa.toUpperCase(), pageW / 2, y, { align: "center" });
   y += 5;
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   const linhaInst: string[] = [];
   if (cnpj) linhaInst.push(`CNPJ: ${cnpj}`);
@@ -357,11 +357,11 @@ export async function gerarReciboPDF(
   y += 6;
 
   // ===== Título =====
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(15);
   doc.text("RECIBO DE PAGAMENTO", pageW / 2, y, { align: "center" });
   y += 6;
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text(`Nº ${r.numeroRecibo}`, pageW / 2, y, { align: "center" });
   y += 6;
@@ -370,15 +370,15 @@ export async function gerarReciboPDF(
   doc.setDrawColor(60);
   doc.setFillColor(245, 245, 245);
   doc.roundedRect(margin, y, pageW - margin * 2, 14, 2, 2, "FD");
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.text("VALOR RECEBIDO", margin + 4, y + 6);
   doc.setFontSize(14);
   doc.text(fmtBRL(r.valorPago), pageW - margin - 4, y + 9, { align: "right" });
-  y += 18;
+  y += 22; // respiro maior entre o quadro de valor e o texto
 
   // Corpo
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
   const pagador = resp?.nome
     ? `${resp.nome}${resp.cpf ? `, CPF ${resp.cpf}` : ""}, responsável financeiro de ${r.residenteNome}`
@@ -392,25 +392,49 @@ export async function gerarReciboPDF(
     `${(r.formaPagamento ?? "—").toUpperCase()}, dando plena, geral e irrevogável quitação ` +
     `do valor ora recebido.`;
   const linhas = doc.splitTextToSize(corpo, pageW - margin * 2);
-  doc.text(linhas, margin, y);
-  y += linhas.length * 5.2 + 4;
+  const larguraCorpo = pageW - margin * 2;
+  doc.text(linhas, margin, y, { align: "justify", maxWidth: larguraCorpo, lineHeightFactor: 1.35 });
+  y += linhas.length * 5.4 + 6;
 
-  // Demonstrativo
-  doc.setFont("times", "bold");
-  doc.setFontSize(11);
+  // Demonstrativo — tabela simples: cabeçalho sombreado, linhas zebradas
+  // e moldura fina; o total fica destacado ao final.
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
   doc.text("DEMONSTRATIVO", margin, y);
-  y += 2;
-  doc.setDrawColor(180);
-  doc.line(margin, y, pageW - margin, y);
-  y += 5;
-  doc.setFont("times", "normal");
+  y += 3;
+  const tabW = pageW - margin * 2;
+  const rowH = 7;
+  const tabTopo = y;
+  doc.setFillColor(232, 238, 236);
+  doc.rect(margin, y, tabW, rowH, "F");
+  doc.setFontSize(9);
+  doc.setTextColor(70);
+  doc.text("DESCRIÇÃO", margin + 3, y + 4.7);
+  doc.text("VALOR", pageW - margin - 3, y + 4.7, { align: "right" });
+  doc.setTextColor(0);
+  y += rowH;
+  doc.setFontSize(10);
+  doc.setFont("helvetica", "normal");
+  let zebra = false;
 
   const linha = (label: string, valor: number, bold = false) => {
-    if (bold) doc.setFont("times", "bold");
-    doc.text(label, margin + 2, y);
-    doc.text(fmtBRL(valor), pageW - margin - 2, y, { align: "right" });
-    if (bold) doc.setFont("times", "normal");
-    y += 5.5;
+    if (bold) {
+      doc.setFillColor(245, 247, 246);
+      doc.rect(margin, y, tabW, rowH, "F");
+      doc.setDrawColor(200);
+      doc.setLineWidth(0.2);
+      doc.line(margin, y, pageW - margin, y);
+      doc.setFont("helvetica", "bold");
+    } else if (zebra) {
+      doc.setFillColor(250, 250, 250);
+      doc.rect(margin, y, tabW, rowH, "F");
+    }
+    zebra = !zebra;
+    const txt = doc.splitTextToSize(label, tabW - 45)[0] ?? label;
+    doc.text(txt, margin + 3, y + 4.7);
+    doc.text(fmtBRL(valor), pageW - margin - 3, y + 4.7, { align: "right" });
+    if (bold) doc.setFont("helvetica", "normal");
+    y += rowH;
   };
 
   linha(r.avulso ? r.avulso.descricao.trim() : "Mensalidade", r.valorMensalidade);
@@ -442,8 +466,6 @@ export async function gerarReciboPDF(
     const sufixo = r.diasAtraso ? ` (${r.diasAtraso} dia${r.diasAtraso > 1 ? "s" : ""})` : "";
     linha(`Juros de mora${sufixo}`, r.valorJuros);
   }
-  doc.setDrawColor(200);
-  doc.line(margin, y - 2, pageW - margin, y - 2);
   linha(r.avulso ? "Total" : "Total da fatura", r.valorTotal, true);
   linha("Valor pago neste recibo", r.valorPago, true);
   const saldo = r.valorTotal - r.valorPago;
@@ -452,15 +474,20 @@ export async function gerarReciboPDF(
     linha("Saldo em aberto", saldo, true);
     doc.setTextColor(0);
   }
+  // Moldura da tabela
+  doc.setDrawColor(200);
+  doc.setLineWidth(0.25);
+  doc.roundedRect(margin, tabTopo, tabW, y - tabTopo, 1.2, 1.2, "S");
+  y += 2;
 
   if (r.observacoes) {
     y += 4;
-    doc.setFont("times", "bold");
+    doc.setFont("helvetica", "bold");
     doc.text("OBSERVAÇÕES", margin, y); y += 2;
     doc.setDrawColor(180);
     doc.line(margin, y, pageW - margin, y);
     y += 5;
-    doc.setFont("times", "normal");
+    doc.setFont("helvetica", "normal");
     const obs = doc.splitTextToSize(r.observacoes, pageW - margin * 2);
     doc.text(obs, margin, y);
     y += obs.length * 5.5;
@@ -474,7 +501,7 @@ export async function gerarReciboPDF(
     assinadoEm: new Date().toISOString(),
   };
   const limite = pageH - alturaRodapePDF(doc, assinaturaRodape, margin) - 4;
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
   if (y + 12 <= limite) y += 12;
   else if (y + 6 <= limite) y = limite;
