@@ -6,7 +6,7 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: {
     assinatura_empresa_base64: null,
   } }) }) }) }), functions: { invoke: mocks.invoke },
 } }));
-vi.mock('../rodapeDocumento', () => ({ carregarLogoRodape: async () => null, renderRodapeDocumentoPDF: mocks.footer }));
+vi.mock('../rodapeDocumento', () => ({ carregarLogoRodape: async () => null, renderRodapeDocumentoPDF: mocks.footer, alturaRodapePDF: () => 80 }));
 vi.mock('qrcode', () => ({ default: { toDataURL: async () => 'data:image/png;base64,QR' } }));
 import { deveBaixarRecibo, obterAssinaturaEmpresa, gerarReciboPDF } from "../reciboPDF";
 
@@ -31,6 +31,12 @@ describe('identificação do documento no envio do recibo', () => {
   it('não entrega recibo se o registro retornar só código verificador, sem UUID', async () => {
     mocks.invoke.mockResolvedValueOnce({ data: { codigo_verificador: '12345678', hash: 'a'.repeat(64) } });
     await expect(gerarReciboPDF(dadosRecibo)).rejects.toThrow('Não foi possível autenticar o recibo');
+  });
+  it('mantém local/data e rodapé na primeira página quando há espaço', async () => {
+    mocks.invoke.mockResolvedValueOnce({ data: { id: '00000000-0000-4000-8000-000000000002', codigo_verificador: '12345678', hash: 'a'.repeat(64) } });
+    const pdf = await gerarReciboPDF({ ...dadosRecibo, valorMulta: 20, valorJuros: 5, diasAtraso: 3, observacoes: 'Pagamento referente ao mês com atraso justificado.' });
+    const bruto = Buffer.from(pdf.base64, 'base64').toString('latin1');
+    expect(bruto.match(/\/Type\s*\/Page(?!s)/g)?.length).toBe(1);
   });
 });
 

@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import { formatarData } from "./dateUtils";
 import { supabase } from "@/integrations/supabase/client";
 import QRCode from "qrcode";
-import { carregarLogoRodape, renderRodapeDocumentoPDF } from "./rodapeDocumento";
+import { alturaRodapePDF, carregarLogoRodape, renderRodapeDocumentoPDF } from "./rodapeDocumento";
 
 export type ReciboPagamento = {
   residenteNome: string;
@@ -277,7 +277,7 @@ export async function gerarReciboPDF(
 
   // ===== Cabeçalho com logo =====
   if (logo) {
-    const maxH = 20;
+    const maxH = 16;
     const ratio = logo.w / logo.h;
     const h = maxH;
     const w = h * ratio;
@@ -286,7 +286,7 @@ export async function gerarReciboPDF(
     } catch {
       try { doc.addImage(logo.data, "JPEG", (pageW - w) / 2, y, w, h); } catch {}
     }
-    y += maxH + 4;
+    y += maxH + 3;
   }
 
   doc.setFont("times", "bold");
@@ -309,7 +309,7 @@ export async function gerarReciboPDF(
   doc.setDrawColor(120);
   doc.setLineWidth(0.5);
   doc.line(margin, y, pageW - margin, y);
-  y += 8;
+  y += 6;
 
   // ===== Título =====
   doc.setFont("times", "bold");
@@ -319,7 +319,7 @@ export async function gerarReciboPDF(
   doc.setFont("times", "normal");
   doc.setFontSize(10);
   doc.text(`Nº ${r.numeroRecibo}`, pageW / 2, y, { align: "center" });
-  y += 8;
+  y += 6;
 
   // ===== Caixa de valor em destaque =====
   doc.setDrawColor(60);
@@ -330,7 +330,7 @@ export async function gerarReciboPDF(
   doc.text("VALOR RECEBIDO", margin + 4, y + 6);
   doc.setFontSize(14);
   doc.text(fmtBRL(r.valorPago), pageW - margin - 4, y + 9, { align: "right" });
-  y += 20;
+  y += 18;
 
   // ===== Pagador / Responsável Financeiro =====
   if (resp?.nome) {
@@ -353,7 +353,7 @@ export async function gerarReciboPDF(
     linhasResp.forEach((t) => {
       const wrap = doc.splitTextToSize(t, pageW - margin * 2 - 4);
       doc.text(wrap, margin + 2, y);
-      y += wrap.length * 5;
+      y += wrap.length * 4.6;
     });
     y += 4;
     doc.setFontSize(11);
@@ -374,7 +374,7 @@ export async function gerarReciboPDF(
     `do valor ora recebido.`;
   const linhas = doc.splitTextToSize(corpo, pageW - margin * 2);
   doc.text(linhas, margin, y);
-  y += linhas.length * 5.5 + 6;
+  y += linhas.length * 5.2 + 4;
 
   // Demonstrativo
   doc.setFont("times", "bold");
@@ -391,7 +391,7 @@ export async function gerarReciboPDF(
     doc.text(label, margin + 2, y);
     doc.text(fmtBRL(valor), pageW - margin - 2, y, { align: "right" });
     if (bold) doc.setFont("times", "normal");
-    y += 6;
+    y += 5.5;
   };
 
   linha("Mensalidade", r.valorMensalidade);
@@ -447,25 +447,26 @@ export async function gerarReciboPDF(
     y += obs.length * 5.5;
   }
 
-  // Local e data
-  y += 16;
-  // Reserva apenas o espaço do rodapé digital compartilhado (72 mm + respiro).
-  // Recibos extensos continuam em uma nova página sem sobreposição.
-  if (y > pageH - 80) {
-    doc.addPage();
-    y = 24;
-  }
+  // Local e data — usa a altura REAL do rodapé de assinatura para decidir a
+  // quebra; só cria nova página quando a data realmente não cabe na atual.
+  const assinaturaRodape = {
+    nome: assinatura.nome,
+    papel: assinatura.cargo || `Representante de ${nomeEmpresa}`,
+    assinadoEm: new Date().toISOString(),
+  };
+  const limite = pageH - alturaRodapePDF(doc, assinaturaRodape, margin) - 4;
+  doc.setFont("times", "normal");
+  doc.setFontSize(11);
+  if (y + 12 <= limite) y += 12;
+  else if (y + 6 <= limite) y = limite;
+  else { doc.addPage(); y = 24; }
   const localData = `${cidade || "_______________"}, ${formatarData(r.dataPagamento)}.`;
   doc.text(localData, pageW / 2, y, { align: "center" });
 
   // ===== Rodapé de autenticidade (hash + QR) =====
   if (autenticidade) {
     await carregarLogoRodape();
-    renderRodapeDocumentoPDF(doc, autenticidade, margin, {
-      nome: assinatura.nome,
-      papel: assinatura.cargo || `Representante de ${nomeEmpresa}`,
-      assinadoEm: new Date().toISOString(),
-    });
+    renderRodapeDocumentoPDF(doc, autenticidade, margin, assinaturaRodape);
   }
 
   // Restringe edição/anotação (PDF/A-like), igual aos demais documentos.
