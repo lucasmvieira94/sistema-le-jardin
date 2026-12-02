@@ -343,8 +343,19 @@ export async function gerarReciboPDF(
   const linhaInst: string[] = [];
   if (cnpj) linhaInst.push(`CNPJ: ${cnpj}`);
   if (endereco) linhaInst.push(endereco);
-  if (cidade) linhaInst.push(cidade);
-  linhaInst.forEach((t) => { doc.text(t, pageW / 2, y, { align: "center" }); y += 4.5; });
+  // A cidade só entra quando ainda não aparece no endereço (evita duplicar).
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const cidadeBase = cidade ? norm(cidade.split(/[-\/,]/)[0].trim()) : "";
+  if (cidade && !(endereco && cidadeBase && norm(endereco).includes(cidadeBase))) linhaInst.push(cidade);
+  // Cada linha reduz a fonte (até 7pt) para caber inteira na largura útil.
+  linhaInst.forEach((t) => {
+    let fs = 9.5;
+    doc.setFontSize(fs);
+    while (fs > 7 && doc.getTextWidth(t) > pageW - margin * 2) { fs -= 0.25; doc.setFontSize(fs); }
+    doc.text(t, pageW / 2, y, { align: "center" });
+    y += 4.2;
+  });
+  doc.setFontSize(10);
   if (telefone || emailEmp) {
     doc.text([telefone, emailEmp].filter(Boolean).join("  •  "), pageW / 2, y, { align: "center" });
     y += 4.5;
