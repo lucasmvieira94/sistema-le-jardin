@@ -10,7 +10,7 @@ import jsPDF from 'jspdf';
 import QRCode from 'qrcode';
 import type { Envelope } from '@/hooks/useAssinaturas';
 import { METODO_LABEL, STATUS_LABEL, TIPO_LABEL } from '@/hooks/useAssinaturas';
-import { carregarLogoRodape, normalizarHashDocumento, renderRodapeDocumentoPDF } from './rodapeDocumento';
+import { alturaRodapePDF, carregarLogoRodape, normalizarHashDocumento, renderRodapeDocumentoPDF } from './rodapeDocumento';
 import { obterAutenticidadeAssinatura } from './autenticidadeAssinatura';
 
 const fmt = (iso?: string | null) =>
@@ -109,7 +109,9 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
       margin: 1,
       errorCorrectionLevel: 'M',
     });
-    if (y > 210) doc.addPage();
+    // Só vira a página se o texto já escrito invadir o espaço real do rodapé.
+    const rodapeAss = { nome: assinado.nome, papel: assinado.papel, metodo: METODO_LABEL[assinado.metodo] ?? assinado.metodo, assinadoEm: assinado.assinado_em };
+    if (y > 297 - alturaRodapePDF(doc, rodapeAss, M) - 4) doc.addPage();
     await carregarLogoRodape();
     renderRodapeDocumentoPDF(doc, {
       id: autenticidade.codigo_verificador,

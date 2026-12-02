@@ -2,7 +2,7 @@ import jsPDF from "jspdf";
 import { formatarData } from "./dateUtils";
 import { supabase } from "@/integrations/supabase/client";
 import QRCode from "qrcode";
-import { carregarLogoRodape, renderRodapeDocumentoPDF } from "./rodapeDocumento";
+import { carregarLogoRodape, renderRodapeDocumentoPDF, alturaRodapePDF } from "./rodapeDocumento";
 
 export type ReciboDespesa = {
   contaId: string;
@@ -285,12 +285,13 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
     y += obs.length * 5.5;
   }
 
-  // Local e data
-  y += 16;
-  if (y > pageH - 110) {
-    doc.addPage();
-    y = 24;
-  }
+  // Local e data + assinatura do beneficiário (~37 mm). A quebra usa a altura
+  // real do rodapé de autenticidade e só ocorre quando o bloco não cabe.
+  const blocoAssinatura = 37;
+  const limite = pageH - alturaRodapePDF(doc, undefined, margin) - 4;
+  if (y + 12 + blocoAssinatura <= limite) y += 12;
+  else if (y + 6 + blocoAssinatura <= limite) y = limite - blocoAssinatura;
+  else { doc.addPage(); y = 24; }
   const localData = `${cidade || "_______________"}, ${formatarData(r.dataPagamento)}.`;
   doc.text(localData, pageW / 2, y, { align: "center" });
 
