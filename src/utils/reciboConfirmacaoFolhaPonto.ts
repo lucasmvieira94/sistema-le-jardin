@@ -1,3 +1,4 @@
+import { renderCabecalhoInstitucional } from './padraoDocumentoPDF';
 import jsPDF from 'jspdf';
 import { supabase } from '@/integrations/supabase/client';
 import { seloDaEmissao } from './certificarPDF';
@@ -44,20 +45,9 @@ export async function gerarReciboConfirmacaoFolhaPonto(p: Params): Promise<Blob>
   const larg = doc.internal.pageSize.getWidth();
   let y = 20;
 
-  doc.setFont('times', 'bold');
-  doc.setFontSize(14);
-  doc.text((emp?.nome_empresa ?? 'Instituição').toUpperCase(), larg / 2, y, { align: 'center' });
-  y += 6;
-  doc.setFont('times', 'normal');
-  doc.setFontSize(10);
-  if (emp?.cnpj) { doc.text(`CNPJ: ${emp.cnpj}`, larg / 2, y, { align: 'center' }); y += 5; }
-  if (emp?.endereco) { doc.text(emp.endereco, larg / 2, y, { align: 'center' }); y += 5; }
-  y += 4;
-  doc.setLineWidth(0.3);
-  doc.line(15, y, larg - 15, y);
-  y += 10;
+  y = renderCabecalhoInstitucional(doc, { nome: emp?.nome_empresa ?? 'Instituição', cnpj: emp?.cnpj, endereco: emp?.endereco, cidade: emp?.cidade }, y, 15) + 4;
 
-  doc.setFont('times', 'bold');
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.text(
     p.concorda ? 'RECIBO DE CONCORDÂNCIA — FOLHA DE PONTO'
@@ -66,11 +56,11 @@ export async function gerarReciboConfirmacaoFolhaPonto(p: Params): Promise<Blob>
   );
   y += 12;
 
-  doc.setFont('times', 'normal');
+  doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
   const bloco = (label: string, valor: string) => {
-    doc.setFont('times', 'bold'); doc.text(`${label}:`, 20, y);
-    doc.setFont('times', 'normal'); doc.text(valor, 65, y);
+    doc.setFont('helvetica', 'bold'); doc.text(`${label}:`, 20, y);
+    doc.setFont('helvetica', 'normal'); doc.text(valor, 65, y);
     y += 7;
   };
 
@@ -80,7 +70,7 @@ export async function gerarReciboConfirmacaoFolhaPonto(p: Params): Promise<Blob>
   bloco('Protocolo', p.folhaId);
   y += 4;
 
-  doc.setFont('times', 'normal');
+  doc.setFont('helvetica', 'normal');
   const texto = p.concorda
     ? `Eu, ${p.funcionarioNome}, declaro para os devidos fins que revisei a folha de ponto referente ao período de ${MESES[p.mes - 1]} de ${p.ano} e CONCORDO integralmente com os registros de entrada, saída, intervalos, horas extras e demais lançamentos nela constantes, nada tendo a reclamar quanto à sua exatidão.`
     : `Eu, ${p.funcionarioNome}, declaro que revisei a folha de ponto referente ao período de ${MESES[p.mes - 1]} de ${p.ano} e NÃO CONCORDO com os registros apresentados, pelos motivos expostos abaixo, solicitando revisão pelo setor responsável.`;
@@ -90,8 +80,8 @@ export async function gerarReciboConfirmacaoFolhaPonto(p: Params): Promise<Blob>
   y += linhas.length * 5 + 6;
 
   if (!p.concorda) {
-    doc.setFont('times', 'bold'); doc.text('Motivo:', 20, y); y += 6;
-    doc.setFont('times', 'normal');
+    doc.setFont('helvetica', 'bold'); doc.text('Motivo:', 20, y); y += 6;
+    doc.setFont('helvetica', 'normal');
     const mLinhas = doc.splitTextToSize(p.motivo || '(não informado)', larg - 40);
     doc.text(mLinhas, 20, y);
     y += mLinhas.length * 5 + 6;
@@ -99,7 +89,7 @@ export async function gerarReciboConfirmacaoFolhaPonto(p: Params): Promise<Blob>
 
   y = Math.max(y + 10, 220);
   doc.setFontSize(9);
-  doc.setFont('times', 'italic');
+  doc.setFont('helvetica', 'italic');
   doc.text(
     'Documento gerado eletronicamente através do portal do cuidador. A confirmação foi realizada via acesso autenticado por PIN individual, ficando registrados data/hora, endereço IP e navegador utilizados.',
     20, y, { align: 'justify', maxWidth: larg - 40 }
@@ -108,7 +98,7 @@ export async function gerarReciboConfirmacaoFolhaPonto(p: Params): Promise<Blob>
   y += 20;
   doc.setDrawColor(0);
   doc.line(60, y, larg - 60, y);
-  doc.setFont('times', 'normal'); doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
   doc.text(p.funcionarioNome, larg / 2, y + 6, { align: 'center' });
 
   await carregarLogoRodape();

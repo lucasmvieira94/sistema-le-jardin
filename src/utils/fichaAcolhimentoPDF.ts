@@ -1,3 +1,4 @@
+import { linhasInstitucionais, textoCentralizadoUmaLinha } from "./padraoDocumentoPDF";
 import jsPDF from "jspdf";
 import { certificarPDF } from './certificarPDF';
 import autoTable from "jspdf-autotable";
@@ -131,19 +132,14 @@ export function gerarDocumentoFichaAcolhimento(
   doc.text(empresa?.nome_empresa?.trim() || "Instituição", pageWidth / 2, y, { align: "center" });
   y += 5;
 
-  const identificacaoEmpresa = [
-    empresa?.cnpj ? `CNPJ: ${empresa.cnpj}` : null,
-    empresa?.endereco,
-    empresa?.cidade,
-  ].filter(Boolean).join(" • ");
-  if (identificacaoEmpresa) {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(...colors.muted);
-    const linhas = doc.splitTextToSize(identificacaoEmpresa, contentWidth);
-    doc.text(linhas, pageWidth / 2, y, { align: "center" });
-    y += linhas.length * 3.5 + 2;
-  }
+  // Padrão SenexCare: CNPJ e endereço em uma linha cada; cidade sem duplicar.
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...colors.muted);
+  linhasInstitucionais(empresa?.cnpj, empresa?.endereco, empresa?.cidade).forEach((t) => {
+    textoCentralizadoUmaLinha(doc, t, pageWidth / 2, y, contentWidth, 8.5, 6.5);
+    y += 3.8;
+  });
+  y += 2;
 
   doc.setFillColor(...colors.header);
   doc.roundedRect(margin, y, contentWidth, 12, 1.5, 1.5, "F");

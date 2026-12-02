@@ -1,3 +1,4 @@
+import { iniciarTabelaPDF, renderCabecalhoInstitucional, renderTextoJustificado } from "./padraoDocumentoPDF";
 import jsPDF from "jspdf";
 import { formatarData } from "./dateUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,44 +167,15 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
   const margin = 18;
   let y = margin;
 
-  // Cabeçalho com logo (centralizado)
-  if (logo) {
-    const maxH = 20;
-    const ratio = logo.w / logo.h;
-    const h = maxH;
-    const w = h * ratio;
-    try {
-      doc.addImage(logo.data, "PNG", (pageW - w) / 2, y, w, h);
-    } catch {
-      try { doc.addImage(logo.data, "JPEG", (pageW - w) / 2, y, w, h); } catch {}
-    }
-    y += maxH + 4;
-  }
-
-  doc.setFont("times", "bold");
-  doc.setFontSize(14);
-  doc.text(nomeEmpresa.toUpperCase(), pageW / 2, y, { align: "center" });
-  y += 5;
-  doc.setFont("times", "normal");
-  doc.setFontSize(10);
-  const linhaInst: string[] = [];
-  if (cnpj) linhaInst.push(`CNPJ: ${cnpj}`);
-  if (endereco) linhaInst.push(endereco);
-  if (cidade) linhaInst.push(cidade);
-  linhaInst.forEach((t) => { doc.text(t, pageW / 2, y, { align: "center" }); y += 4.5; });
-
-  y += 3;
-  doc.setDrawColor(120);
-  doc.setLineWidth(0.5);
-  doc.line(margin, y, pageW - margin, y);
-  y += 8;
+  // Cabeçalho institucional (padrão SenexCare)
+  y = renderCabecalhoInstitucional(doc, { nome: nomeEmpresa, cnpj, endereco, cidade, logo }, y, margin);
 
   // Título
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(15);
   doc.text("RECIBO DE PAGAMENTO", pageW / 2, y, { align: "center" });
   y += 6;
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text(`Nº ${r.numeroRecibo}`, pageW / 2, y, { align: "center" });
   y += 8;
@@ -212,22 +184,22 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
   doc.setDrawColor(60);
   doc.setFillColor(245, 245, 245);
   doc.roundedRect(margin, y, pageW - margin * 2, 14, 2, 2, "FD");
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.text("VALOR PAGO", margin + 4, y + 6);
   doc.setFontSize(14);
   doc.text(fmtBRL(r.valor), pageW - margin - 4, y + 9, { align: "right" });
-  y += 20;
+  y += 22;
 
   // Bloco do beneficiário (quem recebe)
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(11);
   doc.text("BENEFICIÁRIO (RECEBEDOR)", margin, y);
   y += 2;
   doc.setDrawColor(180);
   doc.line(margin, y, pageW - margin, y);
   y += 5;
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.text(`Nome: ${r.beneficiarioNome}`, margin + 2, y); y += 5;
   if (r.beneficiarioDocumento) {
@@ -237,7 +209,7 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
   y += 4;
 
   // Corpo
-  doc.setFont("times", "normal");
+  doc.setFont("helvetica", "normal");
   doc.setFontSize(11);
   const docTxt = r.beneficiarioDocumento ? `, portador(a) do documento ${r.beneficiarioDocumento},` : "";
   const corpo =
@@ -247,39 +219,26 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
     `pago em ${formatarData(r.dataPagamento)} por meio de ${(r.formaPagamento ?? "—").toUpperCase()}, ` +
     `dando plena, geral e irrevogável quitação do valor ora recebido, ` +
     `para nada mais reclamar a qualquer tempo ou título.`;
-  const linhas = doc.splitTextToSize(corpo, pageW - margin * 2);
-  doc.text(linhas, margin, y);
-  y += linhas.length * 5.5 + 6;
+  y = renderTextoJustificado(doc, corpo, margin, y, pageW - margin * 2) + 4;
 
-  // Detalhes do pagamento
-  doc.setFont("times", "bold");
-  doc.setFontSize(11);
-  doc.text("DETALHES DO PAGAMENTO", margin, y); y += 2;
-  doc.setDrawColor(180);
-  doc.line(margin, y, pageW - margin, y);
-  y += 5;
-  doc.setFont("times", "normal");
-  doc.setFontSize(10);
-  const linhaKV = (k: string, v: string) => {
-    doc.text(k, margin + 2, y);
-    doc.text(v, pageW - margin - 2, y, { align: "right" });
-    y += 5.5;
-  };
-  linhaKV("Descrição", r.descricao);
-  if (r.categoria) linhaKV("Categoria", r.categoria);
-  if (r.dataVencimento) linhaKV("Vencimento", formatarData(r.dataVencimento));
-  linhaKV("Data do pagamento", formatarData(r.dataPagamento));
-  linhaKV("Forma de pagamento", (r.formaPagamento ?? "—").toUpperCase());
-  linhaKV("Valor", fmtBRL(r.valor));
+  // Detalhes do pagamento — tabela padrão
+  const tabela = iniciarTabelaPDF(doc, "DETALHES DO PAGAMENTO", y, margin, ["ITEM", "INFORMAÇÃO"]);
+  tabela.linha("Descrição", r.descricao);
+  if (r.categoria) tabela.linha("Categoria", r.categoria);
+  if (r.dataVencimento) tabela.linha("Vencimento", formatarData(r.dataVencimento));
+  tabela.linha("Data do pagamento", formatarData(r.dataPagamento));
+  tabela.linha("Forma de pagamento", (r.formaPagamento ?? "—").toUpperCase());
+  tabela.linha("Valor", fmtBRL(r.valor), true);
+  y = tabela.fechar();
 
   if (r.observacoes) {
     y += 4;
-    doc.setFont("times", "bold");
+    doc.setFont("helvetica", "bold");
     doc.text("OBSERVAÇÕES", margin, y); y += 2;
     doc.setDrawColor(180);
     doc.line(margin, y, pageW - margin, y);
     y += 5;
-    doc.setFont("times", "normal");
+    doc.setFont("helvetica", "normal");
     const obs = doc.splitTextToSize(r.observacoes, pageW - margin * 2);
     doc.text(obs, margin, y);
     y += obs.length * 5.5;
@@ -300,16 +259,16 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
   doc.setDrawColor(80);
   doc.line(pageW / 2 - 55, y, pageW / 2 + 55, y);
   y += 5;
-  doc.setFont("times", "bold");
+  doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
   doc.text(r.beneficiarioNome, pageW / 2, y, { align: "center" });
   if (r.beneficiarioDocumento) {
     y += 4;
-    doc.setFont("times", "normal");
+    doc.setFont("helvetica", "normal");
     doc.text(`CPF/CNPJ: ${r.beneficiarioDocumento}`, pageW / 2, y, { align: "center" });
   }
   y += 4;
-  doc.setFont("times", "italic");
+  doc.setFont("helvetica", "italic");
   doc.setFontSize(9);
   doc.text("(assinatura do beneficiário)", pageW / 2, y, { align: "center" });
 

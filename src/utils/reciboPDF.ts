@@ -1,3 +1,4 @@
+import { renderCabecalhoInstitucional } from "./padraoDocumentoPDF";
 import jsPDF from "jspdf";
 import { formatarData } from "./dateUtils";
 import { supabase } from "@/integrations/supabase/client";
@@ -320,52 +321,11 @@ export async function gerarReciboPDF(
   const margin = 18;
   let y = margin;
 
-  // ===== Cabeçalho com logo =====
-  if (logo) {
-    const maxH = 16;
-    const ratio = logo.w / logo.h;
-    const h = maxH;
-    const w = h * ratio;
-    try {
-      doc.addImage(logo.data, "PNG", (pageW - w) / 2, y, w, h);
-    } catch {
-      try { doc.addImage(logo.data, "JPEG", (pageW - w) / 2, y, w, h); } catch {}
-    }
-    y += maxH + 8;
-  }
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.text(nomeEmpresa.toUpperCase(), pageW / 2, y, { align: "center" });
-  y += 5;
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  const linhaInst: string[] = [];
-  if (cnpj) linhaInst.push(`CNPJ: ${cnpj}`);
-  if (endereco) linhaInst.push(endereco);
-  // A cidade só entra quando ainda não aparece no endereço (evita duplicar).
-  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const cidadeBase = cidade ? norm(cidade.split(/[-\/,]/)[0].trim()) : "";
-  if (cidade && !(endereco && cidadeBase && norm(endereco).includes(cidadeBase))) linhaInst.push(cidade);
-  // Cada linha reduz a fonte (até 7pt) para caber inteira na largura útil.
-  linhaInst.forEach((t) => {
-    let fs = 9.5;
-    doc.setFontSize(fs);
-    while (fs > 7 && doc.getTextWidth(t) > pageW - margin * 2) { fs -= 0.25; doc.setFontSize(fs); }
-    doc.text(t, pageW / 2, y, { align: "center" });
-    y += 4.2;
-  });
-  doc.setFontSize(10);
-  if (telefone || emailEmp) {
-    doc.text([telefone, emailEmp].filter(Boolean).join("  •  "), pageW / 2, y, { align: "center" });
-    y += 4.5;
-  }
-
-  y += 3;
-  doc.setDrawColor(120);
-  doc.setLineWidth(0.5);
-  doc.line(margin, y, pageW - margin, y);
-  y += 6;
+  // ===== Cabeçalho institucional (padrão SenexCare) =====
+  y = renderCabecalhoInstitucional(doc, {
+    nome: nomeEmpresa, cnpj, endereco, cidade, logo,
+    contato: [telefone, emailEmp].filter(Boolean).join("  •  "),
+  }, y, margin);
 
   // ===== Título =====
   doc.setFont("helvetica", "bold");

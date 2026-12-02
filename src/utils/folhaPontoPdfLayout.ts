@@ -1,3 +1,4 @@
+import { linhasInstitucionais, textoCentralizadoUmaLinha } from './padraoDocumentoPDF';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { FolhaPontoData, TotaisFolhaPonto } from '@/hooks/useFolhaPonto';
@@ -94,14 +95,11 @@ export function renderCabecalhoEmpresa(
   y += 5.5;
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(...CORES.suave);
-  const linha = [empresa.cnpj ? `CNPJ: ${empresa.cnpj}` : null, empresa.endereco || null]
-    .filter(Boolean)
-    .join('  •  ');
-  if (linha) {
-    doc.setFontSize(8);
-    doc.text(linha, largura(doc) / 2, y, { align: 'center' });
-    y += 4;
-  }
+  // Padrão SenexCare: CNPJ e endereço em uma linha cada, sem cidade duplicada.
+  linhasInstitucionais(empresa.cnpj, empresa.endereco, null).forEach((t) => {
+    textoCentralizadoUmaLinha(doc, t, largura(doc) / 2, y, largura(doc) - MARGIN * 2, 8.5, 6.5);
+    y += 3.8;
+  });
   doc.setDrawColor(...CORES.borda);
   doc.setLineWidth(0.4);
   doc.line(MARGIN, y, largura(doc) - MARGIN, y);

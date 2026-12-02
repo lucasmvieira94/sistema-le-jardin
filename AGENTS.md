@@ -12,7 +12,7 @@
 
 - Receipt email retries reuse the certified PDF and installment data while the payment screen remains open; later retries use persisted payment data, never recording another payment.
 - Receipt email payloads use the document registry UUID; public verifier codes remain separate and are used only for the authenticity footer and URL, preventing schema validation failures.
-- Vite deduplicates React and React DOM so dependency consumers share the renderer's hook dispatcher; this guards against module-identity mismatches without changing hook behavior.
+- Vite dedupes React/React DOM to avoid hook dispatcher mismatches.
 
 - Intake-form emails run server-side from persisted per-form events authorized by hashed single-event capabilities; certified PDFs and provider idempotency keys are preserved across bounded retries to avoid duplicate delivery.
 
@@ -40,3 +40,5 @@
 - Anexos de rotina (foto/PDF) passam pela função `rotina-anexo`, que valida o passe do PIN no banco antes de usar o service role no bucket privado `rotinas-anexos` e confere o SHA-256 ao entregar, porque o cliente de Storage não envia o cabeçalho do passe.
 
 - Supervisor care monitoring uses a PIN-authorized, tenant-scoped read-only snapshot RPC with 30-second visible-page polling and shared medication/routine rules; only managers continue to decide removal requests.
+
+- Generated PDFs follow `docs/padrao-documentos.md` via `padraoDocumentoPDF.ts`, for visual consistency.
