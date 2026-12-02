@@ -148,12 +148,25 @@ export async function gerarReciboPDF(
     telefone?: string | null;
     email?: string | null;
   } | null = null;
+  let refContrato = "";
   if (r.residenteId) {
     const { data: residente } = await supabase
       .from("residentes")
       .select("responsavel_nome, responsavel_cpf, responsavel_endereco, responsavel_telefone, responsavel_email")
       .eq("id", r.residenteId)
       .maybeSingle();
+    // Contrato mais recente do residente: referência da mensalidade no recibo.
+    const { data: contrato } = await supabase
+      .from("contratos_residentes")
+      .select("numero_contrato, data_inicio_contrato")
+      .eq("residente_id", r.residenteId)
+      .order("data_inicio_contrato", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (contrato?.numero_contrato) {
+      refContrato = `, conforme o Contrato de Prestação de Serviços nº ${contrato.numero_contrato}` +
+        (contrato.data_inicio_contrato ? `, firmado em ${formatarData(contrato.data_inicio_contrato)}` : "");
+    }
     if (residente) {
       resp = {
         nome: residente.responsavel_nome,
@@ -332,33 +345,6 @@ export async function gerarReciboPDF(
   doc.text(fmtBRL(r.valorPago), pageW - margin - 4, y + 9, { align: "right" });
   y += 18;
 
-  // ===== Pagador / Responsável Financeiro =====
-  if (resp?.nome) {
-    doc.setFont("times", "bold");
-    doc.setFontSize(11);
-    doc.text("PAGADOR / RESPONSÁVEL FINANCEIRO", margin, y);
-    y += 2;
-    doc.setDrawColor(180);
-    doc.line(margin, y, pageW - margin, y);
-    y += 5;
-    doc.setFont("times", "normal");
-    doc.setFontSize(10);
-    const linhasResp: string[] = [];
-    linhasResp.push(`Nome: ${resp.nome}`);
-    if (resp.cpf) linhasResp.push(`CPF: ${resp.cpf}`);
-    if (resp.endereco) linhasResp.push(`Endereço: ${resp.endereco}`);
-    const contato = [resp.telefone, resp.email].filter(Boolean).join("  •  ");
-    if (contato) linhasResp.push(contato);
-    linhasResp.push(`Residente: ${r.residenteNome}`);
-    linhasResp.forEach((t) => {
-      const wrap = doc.splitTextToSize(t, pageW - margin * 2 - 4);
-      doc.text(wrap, margin + 2, y);
-      y += wrap.length * 4.6;
-    });
-    y += 4;
-    doc.setFontSize(11);
-  }
-
   // Corpo
   doc.setFont("times", "normal");
   doc.setFontSize(11);
@@ -368,7 +354,7 @@ export async function gerarReciboPDF(
   const corpo =
     `Recebemos de ${pagador} a importância de ` +
     `${fmtBRL(r.valorPago)}, referente à mensalidade da competência ` +
-    `${competenciaLabel(r.competencia)}, com vencimento em ${formatarData(r.dataVencimento)}, ` +
+    `${competenciaLabel(r.competencia)}${refContrato}, com vencimento em ${formatarData(r.dataVencimento)}, ` +
     `efetivamente paga em ${formatarData(r.dataPagamento)} por meio de ` +
     `${(r.formaPagamento ?? "—").toUpperCase()}, dando plena, geral e irrevogável quitação ` +
     `do valor ora recebido.`;
