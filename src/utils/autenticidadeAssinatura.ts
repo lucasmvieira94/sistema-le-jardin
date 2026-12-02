@@ -18,7 +18,9 @@ export async function obterAutenticidadeAssinatura(input: {
   return {
     codigo_verificador: codigo,
     hash_documento: hash,
-    signatarios: data.signatarios,
+    // Só envia a lista quando o servidor a devolve (origem "interno"); para envelopes
+    // a chave ausente evita apagar, no spread, os signatários já carregados.
+    ...(Array.isArray(data.signatarios) ? { signatarios: data.signatarios } : {}),
     local_padrao: (data.local_padrao as string | null) ?? null,
     url_verificacao: `https://senexcare.app/verificar-documento?id=${encodeURIComponent(codigo)}&hash=${encodeURIComponent(hash)}`,
   };

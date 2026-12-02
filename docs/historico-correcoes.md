@@ -133,3 +133,8 @@ Em **Histórico de erros**, selecionar **Resolvidos** para consultar correção,
 - Sintoma: monitoramento de ponto apontava falta de colaboradora afastada por tempo indeterminado.
 - Causa: consultas filtravam `data_fim >= início`, o que descarta `data_fim` nulo.
 - Correção: `or(data_fim.is.null, data_fim.gte...)` em monitoramento do ponto, análise de condutas e alertas de escalas.
+
+## ASS-PARCIAL-001 — PDF parcialmente assinado não baixava (02/12/2026)
+- Causa: `obterAutenticidadeAssinatura` devolvia `signatarios: undefined` para envelopes; o spread `...autenticidade` apagava os signatários e o download falhava com "Nenhuma assinatura registrada".
+- Correção: a chave só é incluída quando o servidor devolve a lista. Teste: `src/utils/__tests__/autenticidadeAssinatura.test.ts`.
+- Também: página pública de assinatura ganhou estilos do documento e leitura em tela cheia no celular.

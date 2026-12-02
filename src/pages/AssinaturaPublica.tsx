@@ -20,6 +20,7 @@ import { toast } from 'sonner';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
+import { Maximize2 } from 'lucide-react';
 import { Loader2, ShieldCheck, FileSignature, CheckCircle2, XCircle, AlertTriangle, ScanFace } from 'lucide-react';
 import ValidacaoBiometricaDialog from '@/components/biometria/ValidacaoBiometricaDialog';
 import { gerarPdfDocumentoAssinado, type SignatarioPdf } from '@/utils/documentoAssinadoPDF';
@@ -49,9 +50,26 @@ async function chamar(payload: Record<string, unknown>) {
   return data as any;
 }
 
+/** Estilos dos documentos do sistema, limitados à área de leitura da assinatura. */
+const ESTILO_DOCUMENTO = `
+.doc-assinatura{color:#111;font-family:'Times New Roman',Times,serif;font-size:15px;line-height:1.55;text-align:justify;overflow-wrap:anywhere}
+.doc-assinatura img{max-width:100%;height:auto}
+.doc-assinatura .pagina-pdf img{width:100%;display:block;border:1px solid #e5e7eb}
+.doc-assinatura table{width:100%;border-collapse:collapse}
+.doc-assinatura td,.doc-assinatura th{border:1px solid #ccc;padding:4px;vertical-align:top}
+.doc-assinatura p{margin:0 0 8px}
+.doc-assinatura h1{font-size:1.15em;font-weight:bold;text-align:center;margin:0 0 4px}
+.doc-assinatura h2,.doc-assinatura h3,.doc-assinatura h4{font-size:1em;font-weight:bold;margin:12px 0 4px}
+.doc-assinatura .header{text-align:center;border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:10px}
+.doc-assinatura .tipo-doc,.doc-assinatura .titulo-contrato{text-align:center;font-weight:bold;text-decoration:underline;margin:10px 0}
+.doc-assinatura .clausula-titulo,.doc-assinatura .subtitulo{font-weight:bold;margin:12px 0 4px}
+.doc-assinatura .info-box{border:1px solid #333;padding:8px;margin:8px 0}
+`;
+
 export default function AssinaturaPublica() {
   const { token } = useParams<{ token: string }>();
   const [dados, setDados] = useState<Dados | null>(null);
+  const [telaCheia, setTelaCheia] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -221,11 +239,26 @@ export default function AssinaturaPublica() {
             )}
           </CardHeader>
           <CardContent>
+            <style>{ESTILO_DOCUMENTO}</style>
+            <div className="flex justify-end mb-2">
+              <Button size="sm" variant="outline" onClick={() => setTelaCheia(true)}>
+                <Maximize2 className="w-4 h-4 mr-1" /> Ler em tela cheia
+              </Button>
+            </div>
             <div
-              className="prose prose-sm max-w-none border rounded-md p-4 bg-background max-h-[55vh] overflow-y-auto"
+              className="doc-assinatura border rounded-md p-3 sm:p-4 bg-white max-h-[60vh] overflow-y-auto"
               // Conteúdo gerado pelo próprio sistema (documento emitido pela instituição)
               dangerouslySetInnerHTML={{ __html: envelope.conteudo_html }}
             />
+            <Dialog open={telaCheia} onOpenChange={setTelaCheia}>
+              <DialogContent className="max-w-4xl w-[100vw] sm:w-[95vw] h-[100dvh] sm:h-[92vh] p-3 sm:p-6 flex flex-col bg-background">
+                <DialogHeader><DialogTitle className="text-base pr-6">{envelope.titulo}</DialogTitle></DialogHeader>
+                <div
+                  className="doc-assinatura flex-1 overflow-y-auto bg-white border rounded-md p-3 sm:p-6"
+                  dangerouslySetInnerHTML={{ __html: envelope.conteudo_html }}
+                />
+              </DialogContent>
+            </Dialog>
             <p className="text-[11px] text-muted-foreground mt-3 break-all">
               Hash SHA-256 do documento: {envelope.hash_documento}
             </p>
