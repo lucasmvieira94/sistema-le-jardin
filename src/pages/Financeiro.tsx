@@ -25,6 +25,7 @@ import { enviarTentativaRecibo, podeReenviarRecibo, type TentativaRecibo } from 
 import { calcularJurosMulta, CONFIG_PADRAO, type ConfigJurosMulta } from "@/utils/jurosMulta";
 import { filtrarPagamentos, type MeioPagamento } from "@/utils/filtroPagamentos";
 import { FunctionsHttpError } from "@supabase/supabase-js";
+import CobrancaManualDialog from "@/components/financeiro/CobrancaManualDialog";
 import WhatsAppShareButton from "@/components/whatsapp/WhatsAppShareButton";
 
 type Mensalidade = {
@@ -472,6 +473,7 @@ export default function Financeiro() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <CobrancaManualDialog />
           <Input
             type="month"
             value={competencia.slice(0, 7)}

@@ -23,7 +23,38 @@ export type ReciboPagamento = {
   formaPagamento: string | null;
   numeroRecibo: string;
   observacoes?: string | null;
+  /** Cobrança manual (avulsa): pagador digitado, sem mensalidade nem residente vinculado. */
+  avulso?: { pagadorNome: string; pagadorCpf: string; descricao: string };
 };
+
+/** Valida CPF pelos dígitos verificadores. */
+export function cpfValido(cpf: string): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const calc = (n: number) => {
+    let s = 0;
+    for (let i = 0; i < n; i++) s += Number(d[i]) * (n + 1 - i);
+    const r = (s * 10) % 11;
+    return r === 10 ? 0 : r;
+  };
+  return calc(9) === Number(d[9]) && calc(10) === Number(d[10]);
+}
+
+export const formatarCpf = (cpf: string) =>
+  cpf.replace(/\D/g, "").slice(0, 11)
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d)/, "$1.$2")
+    .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+
+/** Texto do recibo de cobrança manual. */
+export function corpoReciboAvulso(
+  a: { pagadorNome: string; pagadorCpf: string; descricao: string },
+  valor: number, dataPagamento: string, forma: string | null,
+): string {
+  return `Recebemos de ${a.pagadorNome.trim()}, CPF ${formatarCpf(a.pagadorCpf)}, a importância de ` +
+    `${fmtBRL(valor)}, referente a ${a.descricao.trim()}, efetivamente paga em ${formatarData(dataPagamento)} ` +
+    `por meio de ${(forma ?? "—").toUpperCase()}, dando plena, geral e irrevogável quitação do valor ora recebido.`;
+}
 
 const fmtBRL = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -215,8 +246,9 @@ export async function gerarReciboPDF(
     valor_pago: r.valorPago,
     forma_pagamento: r.formaPagamento ?? null,
     observacoes: r.observacoes ?? null,
-    responsavel_nome: resp?.nome ?? null,
-    responsavel_cpf: resp?.cpf ?? null,
+    responsavel_nome: r.avulso ? r.avulso.pagadorNome.trim() : resp?.nome ?? null,
+    responsavel_cpf: r.avulso ? formatarCpf(r.avulso.pagadorCpf) : resp?.cpf ?? null,
+    cobranca_manual: r.avulso ? { descricao: r.avulso.descricao.trim() } : null,
     assinatura_eletronica: {
       nome: assinatura.nome,
       cargo: assinatura.cargo,
@@ -240,7 +272,7 @@ export async function gerarReciboPDF(
           referencia_id: r.mensalidadeId ?? null,
           referencia_tabela: r.mensalidadeId ? "mensalidades_residentes" : null,
           numero_documento: r.numeroRecibo,
-          titular_nome: r.residenteNome,
+          titular_nome: r.avulso ? r.avulso.pagadorNome.trim() : r.residenteNome,
           dados_estruturais: dadosEstruturais,
           tenant_id: r.tenantId ?? null,
         },
@@ -351,8 +383,9 @@ export async function gerarReciboPDF(
   const pagador = resp?.nome
     ? `${resp.nome}${resp.cpf ? `, CPF ${resp.cpf}` : ""}, responsável financeiro de ${r.residenteNome}`
     : `${r.residenteNome} (ou de seu responsável financeiro)`;
-  const corpo =
-    `Recebemos de ${pagador} a importância de ` +
+  const corpo = r.avulso
+    ? corpoReciboAvulso(r.avulso, r.valorPago, r.dataPagamento, r.formaPagamento)
+    : `Recebemos de ${pagador} a importância de ` +
     `${fmtBRL(r.valorPago)}, referente à mensalidade da competência ` +
     `${competenciaLabel(r.competencia)}${refContrato}, com vencimento em ${formatarData(r.dataVencimento)}, ` +
     `efetivamente paga em ${formatarData(r.dataPagamento)} por meio de ` +
@@ -380,7 +413,7 @@ export async function gerarReciboPDF(
     y += 5.5;
   };
 
-  linha("Mensalidade", r.valorMensalidade);
+  linha(r.avulso ? r.avulso.descricao.trim() : "Mensalidade", r.valorMensalidade);
   // Detalha cada lançamento vinculado (extras, serviços de terceiros, adicional natalino).
   const acrescimos = lancamentos.filter((l) =>
     ["extra", "servico_terceiros", "adicional_natalino"].includes(l.tipo)
@@ -411,7 +444,7 @@ export async function gerarReciboPDF(
   }
   doc.setDrawColor(200);
   doc.line(margin, y - 2, pageW - margin, y - 2);
-  linha("Total da fatura", r.valorTotal, true);
+  linha(r.avulso ? "Total" : "Total da fatura", r.valorTotal, true);
   linha("Valor pago neste recibo", r.valorPago, true);
   const saldo = r.valorTotal - r.valorPago;
   if (saldo > 0.01) {
