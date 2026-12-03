@@ -37,7 +37,7 @@ export async function renderizarViaAssinada(env: any, lista: any[], codigo: stri
   let y = 18;
   const novaPagina = () => { doc.addPage(); y = 18; };
   const escrever = (texto: string, bold = false, size = 11) => {
-    doc.setFont('times', bold ? 'bold' : 'normal').setFontSize(size).setTextColor(25);
+    doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size).setTextColor(25);
     const linhas = doc.splitTextToSize(texto.replace(/\s+/g, ' ').trim(), 178);
     for (const linha of linhas) { if (y > 275) novaPagina(); doc.text(linha, 16, y); y += size * 0.48; }
     y += 3;

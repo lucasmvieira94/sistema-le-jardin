@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Padronizar contratos, distratos, aditivos, advertências e vias assinadas com a fonte sem serifa dos demais documentos
+- [x] Executar 76 regressões, registrar evidências e conferir amostras fictícias no navegador e em PDF sem emitir autenticidade real
+
 - [x] Mover Histórico de Erros para o Painel SaaS, mantendo redirecionamento do endereço antigo
 - [x] Mover e renomear Configurar Prontuários em Residentes e Cuidados, com título e atalho consistentes
 

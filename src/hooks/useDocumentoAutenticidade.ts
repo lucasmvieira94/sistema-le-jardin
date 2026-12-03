@@ -71,7 +71,7 @@ export function useDocumentoAutenticidade() {
 
 /**
  * Gera o HTML do rodapé de autenticidade a ser injetado nos PDFs.
- * Mantém o estilo consistente entre contratos e advertências (Times New Roman).
+ * Mantém o estilo sem serifa consistente entre contratos, advertências e demais documentos.
  */
 export function rodapeAutenticidadeHTML(auth: DocumentoAutenticidade): string {
   return rodapeDocumentoHTML(auth);

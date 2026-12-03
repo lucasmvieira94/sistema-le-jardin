@@ -1,5 +1,11 @@
 # Histórico de correções e prevenção
 
+## 03/12/2026 — Fonte sem serifa em todos os documentos jurídicos
+- Contratos, contratos temporários, distratos, aditivos, advertências, manifestos e vias finais assinadas passaram a usar Helvetica no jsPDF e Arial/Helvetica no HTML, sem exceção por tipo jurídico. O padrão foi centralizado em `FONTE_DOCUMENTO`/`FONTE_DOCUMENTO_HTML` e registrado em `docs/padrao-documentos.md`.
+- Conteúdo, cláusulas, tabelas, certificação, QR, hash, assinaturas e fluxos de impressão/download não foram alterados. Documentos já emitidos e vias finais já persistidas foram preservados.
+- Evidências: 72 testes Vitest e 4 testes Deno aprovados; compilação OK; busca não encontrou Times New Roman/`font-serif` nos geradores. Amostra fictícia de aditivo no navegador confirmou Arial e texto justificado, sem erros; PDF final fictício foi renderizado e inspecionado com Helvetica e rodapé íntegro. Funções `assinatura-publica` e `assinatura-envelope` publicadas.
+- Limites: nenhuma emissão ou assinatura real foi criada para evitar registros de autenticidade de teste; contratos e advertências reais devem ser conferidos na próxima emissão.
+
 ## 01/12/2026 — Navegação: histórico no SaaS e configuração de prontuários
 - Histórico de Erros saiu do menu do residencial e passou a `/admin-saas/historico-erros`, no layout existente do Painel SaaS; o endereço antigo redireciona ao novo. Políticas e registros do banco não foram alterados.
 - Configurar Formulário passou a Configurar Prontuários em Residentes e Cuidados; título da página e atalho do dashboard acompanham o nome, preservando endereço e funcionamento.

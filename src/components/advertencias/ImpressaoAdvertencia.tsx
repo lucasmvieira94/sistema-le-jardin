@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Printer, X, ShieldCheck, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDocumentoAutenticidade, rodapeAutenticidadeHTML, type DocumentoAutenticidade } from "@/hooks/useDocumentoAutenticidade";
+import { FONTE_DOCUMENTO_HTML } from "@/utils/padraoDocumentoPDF";
 
 const TIPO_LABELS: Record<string, string> = {
   advertencia_verbal: "ADVERTÊNCIA VERBAL",
@@ -118,7 +119,7 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
         <title>${TIPO_LABELS[advertencia.tipo] || "DOCUMENTO DISCIPLINAR"}</title>
         <style>
           * { margin: 0; padding: 0; box-sizing: border-box; }
-          body { font-family: 'Times New Roman', Times, serif; font-size: 13.2pt; line-height: 1.4; color: #000; padding: 20px 50px; }
+          body { font-family: ${FONTE_DOCUMENTO_HTML}; font-size: 13.2pt; line-height: 1.4; color: #000; padding: 20px 50px; }
           .header { text-align: center; margin-bottom: 10px; border-bottom: 1px solid #000; padding-bottom: 6px; }
           .header h1 { font-size: 15.6pt; font-weight: bold; margin-bottom: 2px; letter-spacing: 1px; }
           .header h2 { font-size: 12pt; font-weight: normal; color: #333; }
@@ -184,7 +185,7 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
       </div>
 
       {/* Preview visível no modal */}
-      <div className="border rounded-lg p-6 bg-white text-black max-h-[65vh] overflow-y-auto text-sm leading-relaxed" style={{ fontFamily: "'Times New Roman', Times, serif" }}>
+      <div className="border rounded-lg p-6 bg-white text-black max-h-[65vh] overflow-y-auto text-sm leading-relaxed" style={{ fontFamily: FONTE_DOCUMENTO_HTML }}>
         <div ref={printRef}>
           {/* Cabeçalho */}
           <div className="header">

@@ -16,6 +16,7 @@ import { ptBR } from "date-fns/locale";
 import { hojeExtenso, formatarData as formatarDataBR } from "@/utils/dateUtils";
 import { useDocumentoAutenticidade, rodapeAutenticidadeHTML } from "@/hooks/useDocumentoAutenticidade";
 import EnviarParaAssinaturaButton from "@/components/assinaturas/EnviarParaAssinaturaButton";
+import { FONTE_DOCUMENTO_HTML } from "@/utils/padraoDocumentoPDF";
 
 interface Solicitacao {
   id: string;
@@ -226,7 +227,7 @@ function generateTemporaryContractHTML(s: Solicitacao, empresaConfig: any) {
 function getContractStyleSheet() {
   return `
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000; padding: 20px 50px; }
+    body { font-family: ${FONTE_DOCUMENTO_HTML}; font-size: 12pt; line-height: 1.5; color: #000; padding: 20px 50px; }
     .header { text-align: center; margin-bottom: 10px; border-bottom: 2px solid #000; padding-bottom: 8px; }
     .header h1 { font-size: 15pt; font-weight: bold; margin-bottom: 2px; letter-spacing: 1px; }
     .header h2 { font-size: 12pt; font-weight: normal; color: #333; }

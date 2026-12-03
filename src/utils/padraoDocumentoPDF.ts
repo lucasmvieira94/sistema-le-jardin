@@ -13,6 +13,8 @@
 import type { jsPDF } from "jspdf";
 
 export const FONTE_DOCUMENTO = "helvetica";
+/** Equivalente para visualização, impressão e renderização HTML dos mesmos documentos. */
+export const FONTE_DOCUMENTO_HTML = "Arial, Helvetica, sans-serif";
 
 const normalizar = (t: string) =>
   t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

@@ -16,6 +16,7 @@ import QRCode from 'qrcode';
 import DOMPurify from 'dompurify';
 import { PDFDocument } from 'pdf-lib';
 import { normalizarHashDocumento, rodapeDocumentoHTML } from './rodapeDocumento';
+import { FONTE_DOCUMENTO_HTML } from './padraoDocumentoPDF';
 
 export interface SignatarioPdf {
   nome: string;
@@ -130,7 +131,7 @@ export async function gerarPdfDocumentoAssinado(doc: DocumentoAssinadoInput): Pr
     `width:${contentWidthMm}mm`,
     'background:#fff',
     'color:#000',
-    "font-family:'Times New Roman',Times,serif",
+    `font-family:${FONTE_DOCUMENTO_HTML}`,
     'font-size:11pt',
     'line-height:1.5',
     'text-align:justify',

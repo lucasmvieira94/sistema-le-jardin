@@ -12,6 +12,7 @@ import type { Envelope } from '@/hooks/useAssinaturas';
 import { METODO_LABEL, STATUS_LABEL, TIPO_LABEL } from '@/hooks/useAssinaturas';
 import { alturaRodapePDF, carregarLogoRodape, normalizarHashDocumento, renderRodapeDocumentoPDF } from './rodapeDocumento';
 import { obterAutenticidadeAssinatura } from './autenticidadeAssinatura';
+import { FONTE_DOCUMENTO } from './padraoDocumentoPDF';
 
 const fmt = (iso?: string | null) =>
   iso
@@ -31,10 +32,10 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
   };
 
   const texto = (label: string, valor: string, size = 9) => {
-    doc.setFont('times', 'bold').setFontSize(size);
+    doc.setFont(FONTE_DOCUMENTO, 'bold').setFontSize(size);
     const lw = doc.getTextWidth(`${label} `);
     doc.text(`${label} `, M, y);
-    doc.setFont('times', 'normal');
+    doc.setFont(FONTE_DOCUMENTO, 'normal');
     const linhas = doc.splitTextToSize(valor || '—', W - lw);
     doc.text(linhas, M + lw, y);
     y += linhas.length * (size * 0.42) + 1.5;
@@ -47,10 +48,10 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
     }
   };
 
-  doc.setFont('times', 'bold').setFontSize(15);
+  doc.setFont(FONTE_DOCUMENTO, 'bold').setFontSize(15);
   doc.text('MANIFESTO DE ASSINATURAS ELETRÔNICAS', 105, y, { align: 'center' });
   y += 7;
-  doc.setFont('times', 'normal').setFontSize(9);
+  doc.setFont(FONTE_DOCUMENTO, 'normal').setFontSize(9);
   doc.text('MP 2.200-2/2001, art. 10, §2º • Lei 14.063/2020', 105, y, { align: 'center' });
   y += 8;
   linha();
@@ -64,14 +65,14 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
   y += 2;
   linha();
 
-  doc.setFont('times', 'bold').setFontSize(12);
+  doc.setFont(FONTE_DOCUMENTO, 'bold').setFontSize(12);
   doc.text('SIGNATÁRIOS E EVIDÊNCIAS', M, y);
   y += 6;
 
   const signatarios = [...(envelope.assinatura_signatarios ?? [])].sort((a, b) => a.ordem - b.ordem);
   signatarios.forEach((s, i) => {
     quebrar(46);
-    doc.setFont('times', 'bold').setFontSize(10);
+    doc.setFont(FONTE_DOCUMENTO, 'bold').setFontSize(10);
     doc.text(`${i + 1}. ${s.nome} — ${s.papel}`, M, y);
     y += 5;
     texto('CPF:', s.cpf || 'não informado');
@@ -91,7 +92,7 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
   });
 
   quebrar(26);
-  doc.setFont('times', 'italic').setFontSize(8);
+  doc.setFont(FONTE_DOCUMENTO, 'italic').setFontSize(8);
   const nota = doc.splitTextToSize(
     'Este manifesto integra o documento eletrônico e comprova sua autoria e integridade. ' +
       'Qualquer alteração no conteúdo original invalida o hash SHA-256 registrado acima. ' +

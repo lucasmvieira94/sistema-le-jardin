@@ -3,7 +3,10 @@
 Todo documento PDF gerado pelo sistema segue o modelo do recibo de pagamento.
 Use os helpers de `src/utils/padraoDocumentoPDF.ts`.
 
-1. **Fonte sem serifa** (Helvetica) em todo o documento.
+1. **Fonte sem serifa** (Helvetica no jsPDF; Arial/Helvetica no HTML) em todo o documento.
+   A regra vale também para contratos, contratos temporários, distratos, aditivos,
+   advertências, manifestos e vias finais assinadas, sem exceções por tipo jurídico.
+   Use `FONTE_DOCUMENTO` e `FONTE_DOCUMENTO_HTML`; não reintroduza Times New Roman.
 2. **Cabeçalho**: logo centralizada com respiro de 8 mm até o nome da empresa
    (`renderCabecalhoInstitucional`). CNPJ e endereço ficam em uma linha cada;
    a fonte diminui só o necessário para caber (`textoCentralizadoUmaLinha`).

@@ -27,6 +27,7 @@ import { gerarPdfDocumentoAssinado, type SignatarioPdf } from '@/utils/documento
 import { FileDown } from 'lucide-react';
 import { obterAutenticidadeAssinatura } from '@/utils/autenticidadeAssinatura';
 import { prepararViaFinal, salvarViaFinal } from '@/utils/baixarViaFinal';
+import { FONTE_DOCUMENTO_HTML } from '@/utils/padraoDocumentoPDF';
 
 interface Dados {
   envelope: {
@@ -52,7 +53,7 @@ async function chamar(payload: Record<string, unknown>) {
 
 /** Estilos dos documentos do sistema, limitados à área de leitura da assinatura. */
 const ESTILO_DOCUMENTO = `
-.doc-assinatura{color:#111;font-family:'Times New Roman',Times,serif;font-size:15px;line-height:1.55;text-align:justify;overflow-wrap:anywhere}
+.doc-assinatura{color:#111;font-family:${FONTE_DOCUMENTO_HTML};font-size:15px;line-height:1.55;text-align:justify;overflow-wrap:anywhere}
 .doc-assinatura img{max-width:100%;height:auto}
 .doc-assinatura .pagina-pdf img{width:100%;display:block;border:1px solid #e5e7eb}
 .doc-assinatura table{width:100%;border-collapse:collapse}

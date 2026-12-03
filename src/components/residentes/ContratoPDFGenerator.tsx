@@ -11,6 +11,7 @@ import type { ContratoData, ResidenteData, EmpresaData } from "./types";
 import { useDocumentoAutenticidade, rodapeAutenticidadeHTML, type DocumentoAutenticidade } from "@/hooks/useDocumentoAutenticidade";
 import EnviarParaAssinaturaButton from "@/components/assinaturas/EnviarParaAssinaturaButton";
 import BaixarContratoAssinado from "./BaixarContratoAssinado";
+import { FONTE_DOCUMENTO_HTML } from "@/utils/padraoDocumentoPDF";
 
 interface ContratoPDFGeneratorProps {
   open: boolean;
@@ -360,7 +361,7 @@ export default function ContratoPDFGenerator({
 
   const getStyleSheet = () => `
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.5; color: #000; padding: 20px 50px; }
+    body { font-family: ${FONTE_DOCUMENTO_HTML}; font-size: 11pt; line-height: 1.5; color: #000; padding: 20px 50px; }
     .header { text-align: center; margin-bottom: 10px; border-bottom: 2px solid #000; padding-bottom: 8px; }
     .header h1 { font-size: 13pt; font-weight: bold; margin-bottom: 2px; letter-spacing: 1px; }
     .header h2 { font-size: 11pt; font-weight: normal; color: #333; }
@@ -421,7 +422,7 @@ export default function ContratoPDFGenerator({
       tempContainer.style.top = "0";
       tempContainer.style.width = `${contentWidthMm}mm`;
       tempContainer.style.backgroundColor = "#ffffff";
-      tempContainer.style.fontFamily = "'Times New Roman', Times, serif";
+      tempContainer.style.fontFamily = FONTE_DOCUMENTO_HTML;
       tempContainer.style.fontSize = "11pt";
       tempContainer.style.lineHeight = "1.5";
       tempContainer.style.padding = "0";
@@ -572,7 +573,7 @@ export default function ContratoPDFGenerator({
           <div
             ref={printRef}
             className="bg-white text-black p-8 max-w-4xl mx-auto border rounded shadow-sm"
-            style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: "11pt", lineHeight: "1.5" }}
+            style={{ fontFamily: FONTE_DOCUMENTO_HTML, fontSize: "11pt", lineHeight: "1.5" }}
             dangerouslySetInnerHTML={{ __html: generateContractHTML() + (auth ? rodapeAutenticidadeHTML(auth) : "") }}
           />
         </div>

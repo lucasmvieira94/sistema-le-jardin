@@ -1,5 +1,6 @@
 import { formatarDataExtenso } from './dateUtils';
 import type { ContratoData } from '@/components/residentes/types';
+import { FONTE_DOCUMENTO_HTML } from './padraoDocumentoPDF';
 
 export interface AditivoData {
   id: string;
@@ -43,5 +44,5 @@ export function paragrafosAditivo(a: AditivoData): string[] {
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
 export function htmlAditivo(a: AditivoData): string {
-  return `<div style="font-family:'Times New Roman',serif;font-size:11pt;line-height:1.5"><h2 style="text-align:center">TERMO ADITIVO DE PRORROGAÇÃO<br/>${escape(a.numero_aditivo)}</h2>${paragrafosAditivo(a).map(p => `<p style="text-align:justify;white-space:pre-wrap">${escape(p)}</p>`).join('')}</div>`;
+  return `<div style="font-family:${FONTE_DOCUMENTO_HTML};font-size:11pt;line-height:1.5"><h2 style="text-align:center">TERMO ADITIVO DE PRORROGAÇÃO<br/>${escape(a.numero_aditivo)}</h2>${paragrafosAditivo(a).map(p => `<p style="text-align:justify;white-space:pre-wrap">${escape(p)}</p>`).join('')}</div>`;
 }

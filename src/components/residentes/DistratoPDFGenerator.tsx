@@ -1,5 +1,5 @@
 /**
- * Visualização do distrato: mesmo padrão do contrato (Times New Roman, certificação SXCare),
+ * Visualização do distrato: mesmo padrão do contrato (fonte sem serifa, certificação SXCare),
  * com Imprimir, Enviar para assinatura e Baixar PDF.
  */
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import type { DistratoData } from "./DistratoForm";
 import { rotuloTipo, clausulaTipo } from "@/utils/distratoContrato";
 import { useDocumentoAutenticidade, rodapeAutenticidadeHTML, type DocumentoAutenticidade } from "@/hooks/useDocumentoAutenticidade";
 import EnviarParaAssinaturaButton from "@/components/assinaturas/EnviarParaAssinaturaButton";
+import { FONTE_DOCUMENTO_HTML } from "@/utils/padraoDocumentoPDF";
 
 interface Props {
   open: boolean;
@@ -30,7 +31,7 @@ const moeda = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency",
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 const ESTILO = `
-  body { font-family: 'Times New Roman', Times, serif; font-size: 11pt; line-height: 1.5; color: #000; padding: 20px 50px; }
+  body { font-family: ${FONTE_DOCUMENTO_HTML}; font-size: 11pt; line-height: 1.5; color: #000; padding: 20px 50px; }
   .header { text-align: center; margin-bottom: 16px; }
   .header h1 { font-size: 13pt; margin: 0; }
   h2 { font-size: 13pt; text-align: center; margin: 14px 0; text-transform: uppercase; }
@@ -142,7 +143,7 @@ export default function DistratoPDFGenerator({ open, onOpenChange, distrato, con
       const m = 20, larguraMm = 170;
       const box = document.createElement("div");
       Object.assign(box.style, { position: "absolute", left: "-9999px", top: "0", width: `${larguraMm}mm`, background: "#fff", color: "#000" });
-      box.innerHTML = `<style>${ESTILO.replace("padding: 20px 50px;", "")}</style><div style="font-family:'Times New Roman',serif;font-size:11pt;line-height:1.5">${htmlFinal()}</div>`;
+      box.innerHTML = `<style>${ESTILO.replace("padding: 20px 50px;", "")}</style><div style="font-family:${FONTE_DOCUMENTO_HTML};font-size:11pt;line-height:1.5">${htmlFinal()}</div>`;
       document.body.appendChild(box);
       const canvas = await html2canvas(box, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
       document.body.removeChild(box);
@@ -198,7 +199,7 @@ export default function DistratoPDFGenerator({ open, onOpenChange, distrato, con
         </DialogHeader>
         <div className="flex-1 overflow-auto border rounded-lg bg-muted p-4">
           <div className="bg-white text-black p-8 max-w-4xl mx-auto border rounded shadow-sm"
-            style={{ fontFamily: "'Times New Roman', Times, serif", fontSize: "11pt", lineHeight: "1.5" }}
+            style={{ fontFamily: FONTE_DOCUMENTO_HTML, fontSize: "11pt", lineHeight: "1.5" }}
             dangerouslySetInnerHTML={{ __html: `<style>${ESTILO.replace(/body \{[^}]*\}/, "")}</style>` + htmlFinal() }} />
         </div>
       </DialogContent>
