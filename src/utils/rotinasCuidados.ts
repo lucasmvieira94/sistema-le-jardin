@@ -37,7 +37,12 @@ export function vigenteEm(r: Pick<RotinaCuidado, "inicio" | "fim" | "encerrada_e
 }
 
 /** Gera as ocorrências que precisam de registro no dia (orientações não geram). */
-export function ocorrenciasDoDia(rotinas: RotinaCuidado[], execucoes: ExecucaoRotina[], dia: string, agoraMin: number): Ocorrencia[] {
+/** Horários de início dos plantões; os valores oficiais vêm do banco (`plantao_horarios`). */
+export interface HorariosPlantao { diurno: string; noturno: string }
+export const PLANTAO_PADRAO: HorariosPlantao = { diurno: "07:00", noturno: "19:00" };
+
+export function ocorrenciasDoDia(rotinas: RotinaCuidado[], execucoes: ExecucaoRotina[], dia: string, agoraMin: number, plantao: HorariosPlantao = PLANTAO_PADRAO): Ocorrencia[] {
+  const ini = minutos(plantao.diurno), noite = minutos(plantao.noturno);
   const feito = new Map(execucoes.map((e) => [`${e.rotina_id}|${e.data}|${e.chave}`, e]));
   const anterior = diaAnterior(dia);
   const out: Ocorrencia[] = [];
@@ -52,9 +57,9 @@ export function ocorrenciasDoDia(rotinas: RotinaCuidado[], execucoes: ExecucaoRo
     if (r.frequencia === "horarios") for (const h of r.horarios) { const hh = h.slice(0, 5); const m = minutos(hh); add(hh, hh, m - MARGEM, m + MARGEM); }
     else if (r.frequencia === "plantao") {
       // The 19h–07h shift belongs to its start date, including after midnight.
-      if (agoraMin < 7 * 60) add("noturno", "Plantão noturno · noite anterior", -5 * 60, 7 * 60, anterior);
-      add("diurno", "Plantão diurno", 7 * 60, 19 * 60);
-      add("noturno", "Plantão noturno", 19 * 60, 31 * 60);
+      if (agoraMin < ini) add("noturno", "Plantão noturno · noite anterior", noite - 24 * 60, ini, anterior);
+      add("diurno", "Plantão diurno", ini, noite);
+      add("noturno", "Plantão noturno", noite, ini + 24 * 60);
     }
     else add("dia", MOMENTOS[r.momento ?? ""] ?? "Hoje", 0, 24 * 60);
   }

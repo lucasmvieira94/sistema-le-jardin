@@ -149,3 +149,9 @@ Em **Histórico de erros**, selecionar **Resolvidos** para consultar correção,
 - Cortes de linha nas viradas de página do contrato e do distrato baixados: substituído o fatiamento por altura fixa pela paginação em faixas brancas (`paginarHtmlA4.ts`, teste `paginarHtmlA4.test.ts`). Verificado em amostra de 3 páginas.
 - Logo ausente no rodapé de impressões (contrato temporário, advertência): URL relativa não resolvia na janela about:blank; agora absoluta, e a impressão espera as imagens.
 - Página extra só com rodapé: `certificarPDF` usa a altura real do rodapé e o fim da última tabela quando o fim do conteúdo não é informado. Verificado em amostra.
+
+## 03/12/2026 — Fraldas, escala e plantões
+- Troca de fralda pelo atalho descontava o saldo duas vezes/sobrescrevia saldo mais novo: o atalho não grava mais o saldo; só o gatilho do banco (com trava) desconta, igual ao Controle de Fraldas.
+- Minha Escala, Folha de Ponto e alertas tinham regras próprias de folga (5x2 por ciclo, 36h, 24x72): agora todos usam `dia_de_trabalho` (banco) / `diaDeTrabalho.ts` (app), com os mesmos casos testados nos dois lados. Conferido em nov/2026: 0 faltas em dias de folga da Minha Escala.
+- Folha de ponto falhava para funcionário com dia sem escala ("record er is not assigned"): corrigido.
+- Plantões: horários 07h/19h e data da ocorrência num só lugar (`plantao_horarios`, `plantao_data_ocorrencia`); lista usa o relógio do servidor e supervisão usa a hora do próprio retrato. Teste `rotinasPlantaoSQL.test.ts`.

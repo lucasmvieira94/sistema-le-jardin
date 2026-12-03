@@ -44,3 +44,6 @@
 - Generated PDFs follow `docs/padrao-documentos.md` via `padraoDocumentoPDF.ts`, for visual consistency.
 - Document branding lives in `src/utils/marcaDocumento.ts` (logo assets in `public/marca-*.png`, watermark applied by `certificarPDF` only when no header logo was drawn) so every generator shares one identity.
 - HTML-to-PDF downloads paginate with `src/utils/paginarHtmlA4.ts` (cuts on blank canvas rows outside unbreakable blocks) because fixed-height slicing cut lines in half.
+- Workday/day-off rules live only in `public.dia_de_trabalho` and its mirror `src/utils/diaDeTrabalho.ts` (parity test runs the migration in PGlite), so schedule, timesheet and attendance alerts cannot diverge.
+- Care-shift boundaries live only in `plantao_horarios`/`plantao_data_ocorrencia`; the portal uses the server clock and supervision uses the snapshot's own time, so listing, confirmation and supervision agree.
+- Diaper stock is deducted only by the `uso_fraldas` insert trigger (row lock); clients never write the balance after recording use.

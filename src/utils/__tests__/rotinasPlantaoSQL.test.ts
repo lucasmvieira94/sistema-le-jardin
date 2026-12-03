@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import { analisarSupervisao, type PainelSupervisao } from '../supervisaoCuidados';
 
 const db = new PGlite();
 const f = '00000000-0000-0000-0000-000000000001';
@@ -22,6 +23,9 @@ beforeAll(async () => {
   await db.exec(original.slice(original.indexOf('-- Rotinas'), original.indexOf('REVOKE ALL ON FUNCTION')));
   await db.exec(readFileSync('supabase/migrations/20261122011009_db590f17-55c4-422e-9b40-757c134bd2d5.sql', 'utf8'));
   await db.exec(readFileSync('supabase/migrations/20261123003253_50194dad-74b6-4acb-b432-5e3308a6c9cc.sql', 'utf8'));
+  // Horários de plantão centralizados (03/12/2026); o trecho da folha de ponto não existe neste banco isolado.
+  const plantao = readFileSync('supabase/migrations/20261203194513_8778e6d8-64ef-4787-9cd2-4fdfd8286d6e.sql', 'utf8');
+  await db.exec(plantao.replace(/ -- Folha de ponto[\s\S]*?EXECUTE src;\n/, ''));
   // Only the clock is substituted, in this isolated DB, so the production RPC can run at 02h/19h.
   await db.exec(`CREATE FUNCTION test_clock() RETURNS timestamp LANGUAGE sql AS $$ SELECT current_setting('test.clock')::timestamp $$;
     DO $$ DECLARE src text; fn text; BEGIN
@@ -71,5 +75,24 @@ describe.sequential('plantão noturno: RPC real', () => {
     await expect(registrar()).rejects.toMatchObject({ code: '42501' });
     await db.exec(`SELECT set_config('test.employee','${f}',false),set_config('test.modules','{supervisor}',false)`);
     await expect(registrar()).rejects.toMatchObject({ code: '42501' });
+  });
+  it('horários de plantão vêm de uma única definição no banco', async () => {
+    const r = await db.query<{ n: string | null; d: string | null; a: string | null }>(
+      "SELECT plantao_data_ocorrencia('noturno','2026-11-23 06:59')::text n, plantao_data_ocorrencia('diurno','2026-11-23 06:59')::text d, plantao_data_ocorrencia('noturno','2026-11-23 07:00')::text a");
+    expect(r.rows[0]).toEqual({ n: '2026-11-22', d: null, a: null });
+  });
+});
+
+describe.sequential('supervisão usa o mesmo plantão da confirmação', () => {
+  it('rotina feita de madrugada não aparece como pendente mesmo com o relógio do aparelho atrasado', async () => {
+    await db.exec(`DELETE FROM cuidados_rotinas_execucoes; UPDATE cuidados_rotinas SET fim=NULL,dias_semana='{}' WHERE id='${rotina}';
+      SELECT set_config('test.employee','${f}',false),set_config('test.modules','{portal_cuidados,supervisor}',false)`);
+    await clock('02:00');
+    await registrar('2026-11-22');
+    const p = (await db.query<{ painel: PainelSupervisao }>('SELECT portal_supervisao_painel() painel')).rows[0].painel;
+    expect(p.hora).toBe('02:00');
+    // aparelho ainda marcando 23:59 da véspera
+    const noturnoAnterior = analisarSupervisao(p, '23:59').rotinas.find(o => o.chave === 'noturno' && o.data === '2026-11-22');
+    expect(noturnoAnterior?.status).toBe('feito');
   });
 });

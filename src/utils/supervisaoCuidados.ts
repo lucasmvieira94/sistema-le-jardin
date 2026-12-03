@@ -1,5 +1,5 @@
 import { montarMapaDia, saldoPorResidente, type PrescricaoMapa, type AdministracaoMapa } from './mapaMedicamentos';
-import { ocorrenciasDoDia, type RotinaCuidado, type ExecucaoRotina } from './rotinasCuidados';
+import { ocorrenciasDoDia, type HorariosPlantao, type RotinaCuidado, type ExecucaoRotina } from './rotinasCuidados';
 
 export interface AtividadeSupervisao {
   categoria: string; detalhe: string; momento: string; funcionario_nome: string | null;
@@ -7,6 +7,8 @@ export interface AtividadeSupervisao {
 }
 export interface PainelSupervisao {
   dia: string; atualizado_em: string;
+  /** Hora do servidor no instante do retrato (HH:MM) e horários oficiais de plantão. */
+  hora?: string; plantao?: HorariosPlantao;
   residentes: { id: string; nome_completo: string; quarto: string | null }[];
   rotinas: RotinaCuidado[]; execucoes: ExecucaoRotina[];
   agenda: { id: string; residente_id: string; residente_nome: string; titulo: string; horario: string | null; observacoes: string | null; visto_em: string | null; visto_por_nome: string | null }[];
@@ -27,8 +29,10 @@ export interface PendenciaSupervisao {
 
 /** Reutiliza as regras do portal: registro de emergência/recusa não quita dose prevista. */
 export function analisarSupervisao(p: PainelSupervisao, hora: string) {
-  const [h, m] = hora.split(':').map(Number);
-  const rotinas = ocorrenciasDoDia(p.rotinas, p.execucoes, p.dia, h * 60 + m);
+  // Rotinas usam a hora do próprio retrato: `dia` e as execuções foram lidos nesse instante,
+  // então uma virada de meia-noite/07h no aparelho não marca como pendente o que já foi feito.
+  const [rh, rm] = (p.hora ?? hora).split(':').map(Number);
+  const rotinas = ocorrenciasDoDia(p.rotinas, p.execucoes, p.dia, rh * 60 + rm, p.plantao);
   const mapa = montarMapaDia(p.prescricoes, p.administracoes.filter(a => a.status === 'administrado'), p.dia, hora, saldoPorResidente(p.estoques));
   const pendencias: PendenciaSupervisao[] = [
     ...rotinas.filter(o => o.status !== 'feito').map(o => ({ id: `r-${o.rotina.id}-${o.data}-${o.chave}`, residente_id: o.rotina.residente_id, residente: o.rotina.residente_nome, titulo: o.rotina.titulo, horario: o.rotulo, modulo: 'rotinas' as const, status: o.status })),
