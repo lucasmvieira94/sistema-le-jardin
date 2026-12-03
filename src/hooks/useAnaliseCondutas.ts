@@ -1,6 +1,7 @@
+import { diaDeTrabalho } from "@/utils/diaDeTrabalho";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { differenceInDays, getDay, format, subDays } from "date-fns";
+import { format, subDays } from "date-fns";
 import { parseDataLocal, hojeISO } from "@/utils/dateUtils";
 import { agruparPorFuncionario, periodoNaData } from "@/utils/escalaVigente";
 
@@ -44,21 +45,9 @@ export interface JustificativaAtraso {
   created_at: string;
 }
 
-/** Retorna true se, dada a jornada e a data de início de vigência, o funcionário estaria de folga. */
+/** Folga pela regra única de dia de trabalho (a mesma de Minha Escala e da Folha de Ponto). */
 function estaEmFolga(jornada: string, dataInicioVigencia: string, dia: Date): boolean {
-  const inicio = parseDataLocal(dataInicioVigencia);
-  const diff = differenceInDays(dia, inicio);
-  const dow = getDay(dia); // 0=dom
-  switch (jornada) {
-    case "12x36": return diff % 2 === 1;
-    case "24x48": return diff % 3 !== 0;
-    case "6x1": return diff % 7 === 6;
-    case "5x2":
-    case "40h_8h_segsex": return dow === 0 || dow === 6;
-    case "44h_8h_segsex_4h_sab":
-    case "36h_6h_seg_sab": return dow === 0;
-    default: return false;
-  }
+  return !diaDeTrabalho(jornada, dataInicioVigencia, format(dia, "yyyy-MM-dd"));
 }
 
 function diffMinutos(previsto: string, real: string): number {

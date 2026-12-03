@@ -6802,6 +6802,10 @@ export type Database = {
         Returns: undefined
       }
       dearmor: { Args: { "": string }; Returns: string }
+      dia_de_trabalho: {
+        Args: { p_data: string; p_inicio: string; p_jornada: string }
+        Returns: boolean
+      }
       disparar_ficha_acolhimento_email: {
         Args: { p_envio: string }
         Returns: undefined

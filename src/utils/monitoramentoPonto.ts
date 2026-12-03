@@ -15,6 +15,7 @@
  * Brasília é convertida em milissegundos como se fosse UTC.
  */
 
+import { diaDeTrabalho } from "./diaDeTrabalho";
 import { periodoNaData, type PeriodoEscala } from "./escalaVigente";
 
 export const TIMEZONE_BR = "America/Sao_Paulo";
@@ -143,20 +144,9 @@ function diff(previsto: string, real: string): number {
   return minutos(real) - minutos(previsto);
 }
 
-/** True quando a jornada indica folga naquele dia. */
+/** True quando a jornada indica folga naquele dia (regra única, igual à do banco). */
 export function estaEmFolga(jornada: string | null, inicioVigencia: string, dataISO: string): boolean {
-  const dias = Math.round((paredeDe(dataISO) - paredeDe(inicioVigencia)) / DIA_MS);
-  const dow = new Date(paredeDe(dataISO)).getUTCDay();
-  switch (jornada || "5x2") {
-    case "12x36": return ((dias % 2) + 2) % 2 === 1;
-    case "24x48": return ((dias % 3) + 3) % 3 !== 0;
-    case "6x1": return ((dias % 7) + 7) % 7 === 6;
-    case "5x2":
-    case "40h_8h_segsex": return dow === 0 || dow === 6;
-    case "44h_8h_segsex_4h_sab":
-    case "36h_6h_seg_sab": return dow === 0;
-    default: return false;
-  }
+  return !diaDeTrabalho(jornada, inicioVigencia, dataISO);
 }
 
 /** Afastamentos com esta descrição exigem comprovante anexado. */
