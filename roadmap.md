@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Gerar 23 amostras fictícias de PDFs do sistema, sem registros reais de autenticidade, com catálogo de 50 páginas e arquivos individuais
+- [x] Inspecionar visualmente todas as páginas, corrigir o contraste da amostra de contracheque e documentar páginas extras, cortes e logos ausentes sem alterar o aplicativo
+
 - [x] Padronizar contratos, distratos, aditivos, advertências e vias assinadas com a fonte sem serifa dos demais documentos
 - [x] Executar 76 regressões, registrar evidências e conferir amostras fictícias no navegador e em PDF sem emitir autenticidade real
 
