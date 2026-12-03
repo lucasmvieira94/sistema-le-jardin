@@ -4,7 +4,8 @@ import { PDFDocument } from 'pdf-lib';
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), logo: vi.fn(), render: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: mocks.invoke } } }));
-vi.mock('../rodapeDocumento', () => ({ carregarLogoRodape: mocks.logo, renderRodapeDocumentoPDF: mocks.render }));
+vi.mock('../rodapeDocumento', () => ({ carregarLogoRodape: mocks.logo, renderRodapeDocumentoPDF: mocks.render, alturaRodapePDF: () => 72 }));
+vi.mock('../marcaDocumento', () => ({ prepararMarcaDocumento: async () => {}, documentoTemLogo: () => false, aplicarMarcaDagua: () => {} }));
 import { certificarArquivoPDF, certificarPDF, seloDaEmissao } from '../certificarPDF';
 
 describe('emissão obrigatoriamente certificada', () => {

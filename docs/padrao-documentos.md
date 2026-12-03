@@ -27,3 +27,11 @@ t.linha("Mensalidade", "R$ 4.500,00");
 t.linha("Total", "R$ 4.500,00", true);
 y = t.fechar();
 ```
+
+## Identidade visual Le Jardin (03/12/2026)
+
+- Cabeçalho: logomarca horizontal oficial (`public/marca-horizontal.png`, extraída do material da marca) via `renderCabecalhoInstitucional`/`urlMarca("horizontal")`; divisor na cor da marca (#008037).
+- Documentos sem logo recebem o emblema da flor como marca d'água (opacidade 6%), aplicada por `certificarPDF` antes do hash — faz parte do conteúdo certificado.
+- Downloads HTML→PDF (contrato, distrato) usam `renderHtmlEmPaginasA4`: o corte de página cai sempre numa faixa branca, nunca no meio de uma linha, imagem ou bloco de assinatura.
+- Janelas de impressão usam URLs absolutas para imagens e `imprimirQuandoPronto`, que espera logos e QR Codes antes de imprimir.
+- O rodapé de certificação só vai para página nova quando não cabe (`alturaRodapePDF`).

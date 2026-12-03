@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from "react";
+import { urlMarca, imprimirQuandoPronto } from "@/utils/marcaDocumento";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FileDown, Printer, ShieldCheck, Loader2 } from "lucide-react";
@@ -6,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { hojeExtenso, formatarDataExtenso, formatarData } from "@/utils/dateUtils";
 import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { renderHtmlEmPaginasA4 } from "@/utils/paginarHtmlA4";
 import type { ContratoData, ResidenteData, EmpresaData } from "./types";
 import { useDocumentoAutenticidade, rodapeAutenticidadeHTML, type DocumentoAutenticidade } from "@/hooks/useDocumentoAutenticidade";
 import EnviarParaAssinaturaButton from "@/components/assinaturas/EnviarParaAssinaturaButton";
@@ -140,11 +141,10 @@ export default function ContratoPDFGenerator({
     const cnpj = empresaConfig?.cnpj || empresa?.cnpj || "";
     const cidade = empresaConfig?.cidade || "";
     const endereco = empresaConfig?.endereco || "";
-    const logoUrl = empresaConfig?.logo_url || "";
 
     return `
       <div class="header">
-        ${logoUrl ? `<img src="${logoUrl}" alt="Logotipo" style="max-height:60px;margin:0 auto 8px;display:block;" />` : ""}
+        <img src="${urlMarca("horizontal")}" alt="Le Jardin Residencial Sênior" crossorigin="anonymous" style="height:52px;max-width:60%;object-fit:contain;margin:0 auto 10px;display:block;" />
         <h1>${nomeEmpresa}</h1>
         ${cnpj ? `<p style="font-size:10pt;margin:3px 0 0">CNPJ: ${cnpj}</p>` : ""}
         ${endereco ? `<p style="font-size:9pt;margin:2px 0 0">${endereco}</p>` : ""}
@@ -398,8 +398,7 @@ export default function ContratoPDFGenerator({
       </html>
     `);
     printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 500);
+    imprimirQuandoPronto(printWindow);
   };
 
   const handleDownloadPDF = async () => {
@@ -439,18 +438,6 @@ export default function ContratoPDFGenerator({
 
       document.body.appendChild(tempContainer);
 
-      const canvas = await html2canvas(tempContainer, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: "#ffffff",
-        width: tempContainer.scrollWidth,
-        height: tempContainer.scrollHeight,
-      });
-
-      document.body.removeChild(tempContainer);
-
-      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF("p", "mm", "a4");
       // Metadados (padrão de arquivamento — PDF/A-like)
       pdf.setDocumentProperties({
@@ -460,34 +447,11 @@ export default function ContratoPDFGenerator({
         creator: "Senex Care",
         keywords: `contrato,${contrato.numero_contrato},${residente.nome_completo}${auth ? `,hash:${auth.hash}` : ""}`,
       });
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      // Imagem escalada para caber na área útil (largura = contentWidthMm)
-      const renderWidth = pdfWidth - marginLeftMm - marginRightMm;
-      const ratio = renderWidth / canvas.width;
-      const renderHeight = canvas.height * ratio;
-      const usableHeight = pdfHeight - marginTopMm - marginBottomMm;
-
-      let position = 0;
-      let page = 0;
-      while (position < renderHeight) {
-        if (page > 0) pdf.addPage();
-        // Fundo branco cobrindo margens (evita que a imagem "vaze" ao ser deslocada)
-        pdf.addImage(
-          imgData,
-          "PNG",
-          marginLeftMm,
-          marginTopMm - position,
-          renderWidth,
-          renderHeight
-        );
-        // Máscaras brancas nas margens superior e inferior para recorte limpo
-        pdf.setFillColor(255, 255, 255);
-        pdf.rect(0, 0, pdfWidth, marginTopMm, "F");
-        pdf.rect(0, pdfHeight - marginBottomMm, pdfWidth, marginBottomMm, "F");
-        position += usableHeight;
-        page++;
+      // Paginação por blocos: nenhuma linha é cortada na virada de página.
+      try {
+        await renderHtmlEmPaginasA4(pdf, tempContainer, marginTopMm);
+      } finally {
+        document.body.removeChild(tempContainer);
       }
 
       // Bloqueia edição/anotação; permite leitura e impressão (PDF/A-like)

@@ -11,6 +11,7 @@
  *  - Texto corrido justificado.
  */
 import type { jsPDF } from "jspdf";
+import { marcaCarregada, marcarDocumentoComLogo } from "./marcaDocumento";
 
 export const FONTE_DOCUMENTO = "helvetica";
 /** Equivalente para visualização, impressão e renderização HTML dos mesmos documentos. */
@@ -61,11 +62,13 @@ export function renderCabecalhoInstitucional(
 ): number {
   const pageW = doc.internal.pageSize.getWidth();
   const largura = pageW - margin * 2;
-  if (emp.logo) {
-    const h = 16;
-    const w = h * (emp.logo.w / emp.logo.h);
-    try { doc.addImage(emp.logo.data, "PNG", (pageW - w) / 2, y, w, h); }
-    catch { try { doc.addImage(emp.logo.data, "JPEG", (pageW - w) / 2, y, w, h); } catch { /* sem logo */ } }
+  // Logomarca oficial Le Jardin (pré-carregada); a logo configurada é só alternativa.
+  const logo = marcaCarregada("horizontal") ?? emp.logo ?? null;
+  if (logo) {
+    const h = 13;
+    const w = Math.min(h * (logo.w / logo.h), largura * 0.6);
+    try { doc.addImage(logo.data, "PNG", (pageW - w) / 2, y, w, h, undefined, "FAST"); marcarDocumentoComLogo(doc); }
+    catch { try { doc.addImage(logo.data, "JPEG", (pageW - w) / 2, y, w, h); marcarDocumentoComLogo(doc); } catch { /* sem logo */ } }
     y += h + 8;
   }
   doc.setTextColor(0);
@@ -78,9 +81,11 @@ export function renderCabecalhoInstitucional(
   if (emp.contato?.trim()) linhas.push(emp.contato.trim());
   linhas.forEach((t) => { textoCentralizadoUmaLinha(doc, t, pageW / 2, y, largura); y += 4.2; });
   y += 3;
-  doc.setDrawColor(120);
-  doc.setLineWidth(0.5);
+  // Divisor na cor da marca, compondo a identidade visual padronizada.
+  doc.setDrawColor(0, 128, 55);
+  doc.setLineWidth(0.6);
   doc.line(margin, y, pageW - margin, y);
+  doc.setDrawColor(0);
   doc.setFontSize(10);
   return y + 6;
 }

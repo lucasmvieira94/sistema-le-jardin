@@ -1,3 +1,4 @@
+import { prepararMarcaDocumento } from "./marcaDocumento";
 import { iniciarTabelaPDF, renderCabecalhoInstitucional, renderTextoJustificado } from "./padraoDocumentoPDF";
 import jsPDF from "jspdf";
 import { formatarData } from "./dateUtils";
@@ -92,6 +93,7 @@ export async function gerarReciboDespesaPDF(r: ReciboDespesa) {
   const cnpj = empresa?.cnpj ?? "";
   const endereco = empresa?.endereco ?? "";
   const cidade = empresa?.cidade ?? "";
+  await prepararMarcaDocumento();
   const logo = empresa?.logo_url ? await carregarLogoDataUrl(empresa.logo_url) : null;
 
   // ===== Registra o documento e gera código de autenticidade (hash + QR) =====

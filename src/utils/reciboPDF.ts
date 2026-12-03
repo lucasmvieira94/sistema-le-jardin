@@ -1,3 +1,4 @@
+import { prepararMarcaDocumento } from "./marcaDocumento";
 import { renderCabecalhoInstitucional } from "./padraoDocumentoPDF";
 import jsPDF from "jspdf";
 import { formatarData } from "./dateUtils";
@@ -170,6 +171,7 @@ export async function gerarReciboPDF(
   const cidade = empresa?.cidade ?? "";
   const telefone = "";
   const emailEmp = "";
+  await prepararMarcaDocumento();
   const logo = empresa?.logo_url ? await carregarLogoDataUrl(empresa.logo_url) : null;
 
   // ===== Dados do responsável financeiro do residente =====

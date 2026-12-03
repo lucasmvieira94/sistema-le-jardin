@@ -17,6 +17,9 @@ export interface RegistroAssinaturaDocumento {
   local?: string | null;
 }
 
+/** Janelas de impressão (about:blank) não resolvem URLs relativas: o logo sumia do rodapé. */
+const urlAbsoluta = (u: string) => new URL(u, typeof window !== 'undefined' ? window.location.origin : 'https://senexcare.app').href;
+
 type Assinaturas = RegistroAssinaturaDocumento | RegistroAssinaturaDocumento[] | null | undefined;
 const listaAssinaturas = (a: Assinaturas) => (Array.isArray(a) ? a : a ? [a] : []);
 
@@ -57,7 +60,7 @@ export const formatarDataHoraAssinatura = (iso: string) =>
   }).replace(', ', ' às ');
 
 const iconeSenexCareHTML = () => `
-  <img src="${escapeHtml(sxCareLogo.url)}" alt="SXCare assinatura eletrônica" style="width:66px;height:66px;flex:none;border:1px solid #777;border-radius:4px;object-fit:cover;background:#fff" />`;
+  <img src="${escapeHtml(urlAbsoluta(sxCareLogo.url))}" alt="SXCare assinatura eletrônica" style="width:66px;height:66px;flex:none;border:1px solid #777;border-radius:4px;object-fit:cover;background:#fff" />`;
 
 let logoPDF: string | undefined;
 let carregandoLogo: Promise<void> | undefined;

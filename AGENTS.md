@@ -42,3 +42,5 @@
 - Supervisor care monitoring uses a PIN-authorized, tenant-scoped read-only snapshot RPC with 30-second visible-page polling and shared medication/routine rules; only managers continue to decide removal requests.
 
 - Generated PDFs follow `docs/padrao-documentos.md` via `padraoDocumentoPDF.ts`, for visual consistency.
+- Document branding lives in `src/utils/marcaDocumento.ts` (logo assets in `public/marca-*.png`, watermark applied by `certificarPDF` only when no header logo was drawn) so every generator shares one identity.
+- HTML-to-PDF downloads paginate with `src/utils/paginarHtmlA4.ts` (cuts on blank canvas rows outside unbreakable blocks) because fixed-height slicing cut lines in half.

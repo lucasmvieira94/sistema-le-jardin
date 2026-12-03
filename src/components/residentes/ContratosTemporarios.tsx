@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { urlMarca, imprimirQuandoPronto } from "@/utils/marcaDocumento";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -94,12 +95,11 @@ function generateTemporaryContractHTML(s: Solicitacao, empresaConfig: any) {
   const cnpj = empresaConfig?.cnpj || "48.897.411/0001-58";
   const endereco = empresaConfig?.endereco || "Rua Promotor Arquibaldo Mendonça, 660, Bairro Suíssa, Aracaju/SE";
   const cidade = empresaConfig?.cidade || "Aracaju";
-  const logoUrl = empresaConfig?.logo_url || "";
   const hoje = hojeExtenso();
 
   return `
     <div class="header">
-      ${logoUrl ? `<img src="${logoUrl}" alt="Logotipo" style="max-height:60px;margin:0 auto 8px;display:block;" />` : ''}
+      <img src="${urlMarca("horizontal")}" alt="Le Jardin Residencial Sênior" crossorigin="anonymous" style="height:52px;max-width:60%;object-fit:contain;margin:0 auto 10px;display:block;" />
       <h1>${nomeEmpresa}</h1>
       ${cnpj ? `<p style="font-size:10pt;margin:3px 0 0">CNPJ: ${cnpj}</p>` : ''}
       <h2>Contrato de Prestação de Serviços – Curta Temporada</h2>
@@ -420,8 +420,7 @@ export default function ContratosTemporarios() {
       </html>
     `);
     printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 500);
+    imprimirQuandoPronto(printWindow);
   };
 
   const formatarMoeda = (v: number) =>

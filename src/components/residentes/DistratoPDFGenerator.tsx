@@ -2,6 +2,7 @@
  * Visualização do distrato: mesmo padrão do contrato (fonte sem serifa, certificação SXCare),
  * com Imprimir, Enviar para assinatura e Baixar PDF.
  */
+import { urlMarca, imprimirQuandoPronto } from "@/utils/marcaDocumento";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -10,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { hojeExtenso, formatarDataExtenso, formatarData } from "@/utils/dateUtils";
 import jsPDF from "jspdf";
-import html2canvas from "html2canvas";
+import { renderHtmlEmPaginasA4 } from "@/utils/paginarHtmlA4";
 import type { ContratoData, ResidenteData, EmpresaData } from "./types";
 import type { DistratoData } from "./DistratoForm";
 import { rotuloTipo, clausulaTipo } from "@/utils/distratoContrato";
@@ -99,7 +100,7 @@ export default function DistratoPDFGenerator({ open, onOpenChange, distrato, con
 
     return `
       <div class="header">
-        ${cfg?.logo_url ? `<img src="${cfg.logo_url}" style="max-height:60px;margin:0 auto 8px;display:block;" />` : ""}
+        <img src="${urlMarca("horizontal")}" alt="Le Jardin Residencial Sênior" crossorigin="anonymous" style="height:52px;max-width:60%;object-fit:contain;margin:0 auto 10px;display:block;" />
         <h1>${nome}</h1>${cnpj ? `<div>CNPJ: ${cnpj}</div>` : ""}${endereco ? `<div>${endereco}</div>` : ""}
       </div>
       <h2>Instrumento Particular de Distrato<br/>Contrato de Prestação de Serviços nº ${contrato.numero_contrato}</h2>
@@ -133,8 +134,7 @@ export default function DistratoPDFGenerator({ open, onOpenChange, distrato, con
     if (!w) return;
     w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Distrato ${distrato.numero_distrato}</title><style>${ESTILO}</style></head><body>${htmlFinal()}</body></html>`);
     w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 500);
+    imprimirQuandoPronto(w);
   };
 
   const baixar = async () => {
@@ -145,20 +145,10 @@ export default function DistratoPDFGenerator({ open, onOpenChange, distrato, con
       Object.assign(box.style, { position: "absolute", left: "-9999px", top: "0", width: `${larguraMm}mm`, background: "#fff", color: "#000" });
       box.innerHTML = `<style>${ESTILO.replace("padding: 20px 50px;", "")}</style><div style="font-family:${FONTE_DOCUMENTO_HTML};font-size:11pt;line-height:1.5">${htmlFinal()}</div>`;
       document.body.appendChild(box);
-      const canvas = await html2canvas(box, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
-      document.body.removeChild(box);
       const pdf = new jsPDF("p", "mm", "a4");
       pdf.setDocumentProperties({ title: `Distrato ${distrato.numero_distrato}`, creator: "Senex Care", keywords: `distrato,hash:${auth.hash}` });
-      const W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
-      const rw = W - 2 * m, rh = canvas.height * (rw / canvas.width), util = H - 2 * m;
-      const img = canvas.toDataURL("image/png");
-      for (let pos = 0, pg = 0; pos < rh; pos += util, pg++) {
-        if (pg) pdf.addPage();
-        pdf.addImage(img, "PNG", m, m - pos, rw, rh);
-        pdf.setFillColor(255, 255, 255);
-        pdf.rect(0, 0, W, m, "F");
-        pdf.rect(0, H - m, W, m, "F");
-      }
+      // Paginação por blocos: nenhuma linha é cortada na virada de página.
+      try { await renderHtmlEmPaginasA4(pdf, box, m); } finally { document.body.removeChild(box); }
       pdf.save(`Distrato_${contrato.numero_contrato.replace(/\//g, "-")}_${residente.nome_completo.split(" ")[0]}.pdf`);
     } catch (e) {
       console.error(e);

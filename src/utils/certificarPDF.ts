@@ -2,7 +2,15 @@ import jsPDF from 'jspdf';
 import { PDFDocument } from 'pdf-lib';
 import QRCode from 'qrcode';
 import { supabase } from '@/integrations/supabase/client';
-import { carregarLogoRodape, renderRodapeDocumentoPDF, type SeloAutenticidade } from './rodapeDocumento';
+import { alturaRodapePDF, carregarLogoRodape, renderRodapeDocumentoPDF, type SeloAutenticidade } from './rodapeDocumento';
+import { aplicarMarcaDagua, documentoTemLogo, prepararMarcaDocumento } from './marcaDocumento';
+
+/** Fim do conteúdo: o informado ou, na falta dele, o fim da última tabela se ela estiver na última página. */
+export function fimConteudoConhecido(doc: jsPDF, fimConteudo?: number): number | undefined {
+  if (fimConteudo !== undefined) return fimConteudo;
+  const t = (doc as unknown as { lastAutoTable?: { finalY?: number; pageNumber?: number } }).lastAutoTable;
+  return t?.finalY !== undefined && t.pageNumber === doc.getNumberOfPages() ? t.finalY : undefined;
+}
 
 export interface EmissaoPDF {
   tipo: 'folha_ponto' | 'relatorio' | 'ficha_acolhimento' | 'ficha_funcional' | 'contrato_residente' | 'distrato_residente';
@@ -25,12 +33,16 @@ export async function seloDaEmissao(data: { codigo_verificador?: unknown; hash?:
 
 /** Certifica os bytes do conteúdo antes do selo, que não pode fazer parte do próprio hash. */
 export async function certificarPDF(doc: jsPDF, emissao: EmissaoPDF, fimConteudo?: number): Promise<SeloAutenticidade> {
+  // Documentos sem logomarca recebem o emblema como marca d'água antes do hash (faz parte do conteúdo certificado).
+  await prepararMarcaDocumento();
+  if (!documentoTemLogo(doc)) aplicarMarcaDagua(doc);
+  const fim = fimConteudoConhecido(doc, fimConteudo);
   const bytes = doc.output('arraybuffer');
   const selo = await registrarSeloPDF(bytes, emissao, doc.getNumberOfPages());
   await carregarLogoRodape();
   doc.setPage(doc.getNumberOfPages());
   // Quando não há posição segura conhecida, preservar integralmente o corpo em uma página anterior.
-  if (fimConteudo === undefined || fimConteudo > doc.internal.pageSize.getHeight() - 78) doc.addPage();
+  if (fim === undefined || fim > doc.internal.pageSize.getHeight() - alturaRodapePDF(doc, undefined, 16) - 4) doc.addPage();
   renderRodapeDocumentoPDF(doc, selo, 16);
   return selo;
 }

@@ -7,6 +7,8 @@ import { restaurarPasse } from './utils/portalSessao'
 
 instalarMonitorErros();
 restaurarPasse();
+// Logomarcas dos documentos prontas antes de qualquer emissão de PDF.
+void import('./utils/marcaDocumento').then((m) => m.prepararMarcaDocumento());
 import '@fontsource/outfit/400.css'
 import '@fontsource/outfit/500.css'
 import '@fontsource/outfit/600.css'

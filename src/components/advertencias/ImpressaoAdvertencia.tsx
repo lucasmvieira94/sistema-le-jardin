@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { urlMarca, imprimirQuandoPronto } from "@/utils/marcaDocumento";
 import { formatarDataExtenso, formatarDataHora, formatarData, hojeExtenso } from "@/utils/dateUtils";
 import { Button } from "@/components/ui/button";
 import { Printer, X, ShieldCheck, Loader2 } from "lucide-react";
@@ -152,8 +153,7 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
       </html>
     `);
     printWindow.document.close();
-    printWindow.focus();
-    setTimeout(() => printWindow.print(), 300);
+    imprimirQuandoPronto(printWindow);
   };
 
   const dataOcorrencia = formatarDataExtenso(advertencia.data_ocorrencia);
@@ -189,8 +189,8 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
         <div ref={printRef}>
           {/* Cabeçalho */}
           <div className="header">
-            {empresa?.logo_url && (
-              <img src={empresa.logo_url} alt="Logotipo" style={{ maxHeight: '50px', margin: '0 auto 6px', display: 'block' }} />
+            {(
+              <img src={urlMarca("horizontal")} alt="Le Jardin Residencial Sênior" style={{ height: '46px', maxWidth: '60%', objectFit: 'contain', margin: '0 auto 8px', display: 'block' }} />
             )}
             <h1>{empresa?.nome_empresa || "EMPRESA"}</h1>
             {empresa?.cnpj && <p style={{ fontSize: '10pt', margin: '3px 0 0' }}>CNPJ: {empresa.cnpj}</p>}

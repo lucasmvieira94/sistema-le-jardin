@@ -373,7 +373,7 @@ export default function ModalEscalaMensal({ open, onOpenChange, funcionarios }: 
       });
       
       // Salvar o PDF
-      await certificarPDF(doc, { tipo: 'relatorio', titulo: `Escala — ${monthNames[selectedMonth - 1]} ${selectedYear}` });
+      await certificarPDF(doc, { tipo: 'relatorio', titulo: `Escala — ${monthNames[selectedMonth - 1]} ${selectedYear}` }, yPosition + 6);
       doc.save(`Escala_${monthNames[selectedMonth - 1]}_${selectedYear}.pdf`);
       toast.success("PDF gerado com sucesso!");
       

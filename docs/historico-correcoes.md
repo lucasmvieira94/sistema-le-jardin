@@ -144,3 +144,8 @@ Em **Histórico de erros**, selecionar **Resolvidos** para consultar correção,
 - Causa: `obterAutenticidadeAssinatura` devolvia `signatarios: undefined` para envelopes; o spread `...autenticidade` apagava os signatários e o download falhava com "Nenhuma assinatura registrada".
 - Correção: a chave só é incluída quando o servidor devolve a lista. Teste: `src/utils/__tests__/autenticidadeAssinatura.test.ts`.
 - Também: página pública de assinatura ganhou estilos do documento e leitura em tela cheia no celular.
+
+## 03/12/2026 — Logomarca, marca d'água e falhas de visualização
+- Cortes de linha nas viradas de página do contrato e do distrato baixados: substituído o fatiamento por altura fixa pela paginação em faixas brancas (`paginarHtmlA4.ts`, teste `paginarHtmlA4.test.ts`). Verificado em amostra de 3 páginas.
+- Logo ausente no rodapé de impressões (contrato temporário, advertência): URL relativa não resolvia na janela about:blank; agora absoluta, e a impressão espera as imagens.
+- Página extra só com rodapé: `certificarPDF` usa a altura real do rodapé e o fim da última tabela quando o fim do conteúdo não é informado. Verificado em amostra.
