@@ -7216,6 +7216,15 @@ export type Database = {
         Args: { "": string }
         Returns: Record<string, unknown>[]
       }
+      plantao_data_ocorrencia: {
+        Args: { _chave: string; _instante: string }
+        Returns: string
+      }
+      plantao_horarios: { Args: Record<PropertyKey, never>; Returns: Json }
+      plantao_noturno_anterior_aberto: {
+        Args: { _instante: string }
+        Returns: boolean
+      }
       portal_administrar_dose: {
         Args: {
           p_horario: string
@@ -7464,6 +7473,7 @@ export type Database = {
           valida_ate: string
         }[]
       }
+      portal_plantao_atual: { Args: Record<PropertyKey, never>; Returns: Json }
       portal_rotina_anexo_autorizar: {
         Args: { _rotina_id: string }
         Returns: {
