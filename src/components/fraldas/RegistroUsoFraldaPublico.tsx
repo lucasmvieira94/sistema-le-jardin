@@ -78,19 +78,12 @@ export const RegistroUsoFraldaPublico = ({
         .single();
       if (error) throw error;
 
-      // Atualizar estoque
-      const estoque = estoques?.find((e) => e.id === dados.estoque_fralda_id);
-      if (estoque) {
-        await supabase
-          .from("estoque_fraldas")
-          .update({ quantidade_atual: estoque.quantidade_atual - dados.quantidade_usada })
-          .eq("id", estoque.id);
-      }
-
+      // O desconto do saldo é feito só no banco (gatilho com trava de linha), uma única vez.
       return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["estoque-fraldas"] });
+      queryClient.invalidateQueries({ queryKey: ["estoque-fraldas-residente"] });
       queryClient.invalidateQueries({ queryKey: ["uso-fraldas"] });
       onSuccess();
     },
