@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { CalendarRange, FileHeart, Clock, User, Shield, Thermometer, Baby, CalendarDays, MessageSquareHeart, Eye, FileSearch, AlertTriangle, Trophy, Pill, Syringe, Receipt } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { usePontoInteligente } from "@/hooks/usePontoInteligente";
+import { frentesDoColaborador } from "@/utils/pontoInteligente";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CodigoFuncionarioInput from "@/components/CodigoFuncionarioInput";
@@ -106,6 +108,8 @@ function clearSession() {
 
 export default function FuncionarioAccess() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [avaliarEntrada, setAvaliarEntrada] = useState(false);
   const [funcionarioId, setFuncionarioId] = useState<string | null>(() => loadSession()?.id ?? null);
   const [funcionarioNome, setFuncionarioNome] = useState<string>(() => loadSession()?.nome ?? '');
   const [funcionarioRegistraPonto, setFuncionarioRegistraPonto] = useState<boolean>(() => loadSession()?.registraPonto ?? true);
@@ -135,6 +139,19 @@ export default function FuncionarioAccess() {
     });
   }, [funcionarioId]);
   const pode = (id: string) => !!modulos?.includes(id);
+  const frentes = frentesDoColaborador(modulos ?? [], funcionarioRegistraPonto);
+  const ponto = usePontoInteligente(funcionarioId, currentTime, frentes.ponto);
+  const mostrarRH = searchParams.get('frente') === 'rh';
+  // Só direciona após um novo PIN/biometria. Voltar ao menu nunca cria um ciclo.
+  useEffect(() => {
+    if (!avaliarEntrada || modulos === null) return;
+    if (!frentes.ponto || ponto.isError) { setAvaliarEntrada(false); return; }
+    if (!ponto.sugestao) return;
+    setAvaliarEntrada(false);
+    if (ponto.sugestao.abrirAutomaticamente) {
+      navigate(`/registro-ponto?funcionario_id=${funcionarioId}&funcionario_nome=${encodeURIComponent(funcionarioNome)}`);
+    }
+  }, [avaliarEntrada, modulos, frentes.ponto, ponto.isError, ponto.sugestao, funcionarioId, funcionarioNome, navigate]);
 
   // Auto-expire session every minute
   useEffect(() => {
@@ -211,6 +228,8 @@ export default function FuncionarioAccess() {
     }
 
     // Sem biometria cadastrada — libera direto (compatibilidade)
+    setModulos(null);
+    setAvaliarEntrada(true);
     setFuncionarioId(id);
     setFuncionarioNome(nome);
     setFuncionarioRegistraPonto(registraPonto);
@@ -227,6 +246,8 @@ export default function FuncionarioAccess() {
   const concluirLoginAposBiometria = () => {
     if (!pendingBiometria) return;
     const { id, nome, registraPonto, acessoSupervisor } = pendingBiometria;
+    setModulos(null);
+    setAvaliarEntrada(true);
     setFuncionarioId(id);
     setFuncionarioNome(nome);
     setFuncionarioRegistraPonto(registraPonto);
@@ -245,6 +266,8 @@ export default function FuncionarioAccess() {
   };
 
   const handleLogout = () => {
+    setAvaliarEntrada(false);
+    setModulos(null);
     clearSession();
     setFuncionarioId(null);
     setFuncionarioNome('');
@@ -321,7 +344,7 @@ export default function FuncionarioAccess() {
   };
 
   const getGreeting = () => {
-    const hour = new Date().getHours();
+    const hour = Number(formatInTimeZone(new Date(), 'America/Sao_Paulo', 'HH'));
     if (hour < 12) return 'Bom dia';
     if (hour < 18) return 'Boa tarde';
     return 'Boa noite';
@@ -350,7 +373,7 @@ export default function FuncionarioAccess() {
               {companyName}
             </h1>
             <p className="text-sm sm:text-base text-gray-600 mb-4 px-2">
-              Acesse o registro de ponto e prontuário eletrônico
+              Digite seu código para acessar Ponto, Meu RH e Cuidados
             </p>
           </div>
           
@@ -412,18 +435,18 @@ export default function FuncionarioAccess() {
                 <img 
                   src={companyLogo} 
                   alt={`Logo ${companyName}`} 
-                  className="w-48 h-48 sm:w-64 sm:h-64 md:w-80 md:h-80 object-contain flex-shrink-0"
+                  className="w-28 h-24 object-contain flex-shrink-0"
                 />
               ) : (
                 <img 
                   src={careLogo} 
                   alt={`Logo ${companyName} — SenexCare`} 
-                  className="w-48 h-48 sm:w-64 sm:h-64 md:w-80 md:h-80 object-contain flex-shrink-0"
+                  className="w-28 h-24 object-contain flex-shrink-0"
                 />
               )}
               <div className="text-center sm:text-left">
                 <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700 break-words">
-                  Portal do Cuidador
+                  Área do Colaborador
                 </h1>
                 <p className="text-sm sm:text-base text-gray-600">
                   {getGreeting()}, {funcionarioNome.split(' ')[0]}! Bem-vindo(a) ao sistema
@@ -450,41 +473,24 @@ export default function FuncionarioAccess() {
 
         {/* Seleção de funcionalidade */}
         <div className="space-y-6">
-          {/* Painel de lembretes do agente IA */}
-          <PainelLembretes
-            funcionarioId={funcionarioId}
-            funcionarioNome={funcionarioNome}
-            onAcaoLembrete={(tipo) => {
-              if (tipo.startsWith("ponto_")) navigateToRegistroPonto();
-              else if (tipo.startsWith("prontuario_")) navigateToProntuario();
-              else if (tipo === "medicamento_horario") navigateToAdministracaoMedicamentos();
-            }}
-          />
+          {modulos === null ? (
+            <p role="status" className="text-white text-center">Verificando seus acessos...</p>
+          ) : (
+            <section aria-label="Escolha sua área" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {frentes.ponto && <FeatureCard title="Ponto Eletrônico" description={ponto.sugestao?.motivo ?? "Entrada, saída e intervalos"} icon={Clock} color="green" buttonLabel="Registrar Ponto" onClick={navigateToRegistroPonto} featured />}
+              <FeatureCard title="Meu RH" description={docsPendentes ? `${docsPendentes} documento(s) para assinar. Escala, folhas e contracheques.` : "Sua escala, folhas, contracheques e documentos"} icon={User} color="blue" buttonLabel={mostrarRH ? "Fechar Meu RH" : "Abrir Meu RH"} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); if (mostrarRH) next.delete('frente'); else next.set('frente','rh'); return next; })} />
+              {frentes.cuidados && <FeatureCard title="Portal do Cuidador" description="Residentes, rotinas, medicamentos e agenda" icon={FileHeart} color="green" buttonLabel="Entrar nos Cuidados" onClick={() => navigate('/cuidados')} featured />}
+            </section>
+          )}
+          {frentes.cuidados && <details className="rounded-xl bg-background p-4"><summary className="cursor-pointer font-semibold">Lembretes da equipe</summary><div className="mt-4"><PainelLembretes funcionarioId={funcionarioId} funcionarioNome={funcionarioNome} onAcaoLembrete={tipo => {
+            if (tipo.startsWith('ponto_') && frentes.ponto) navigateToRegistroPonto();
+            else if (tipo.startsWith('prontuario_') && pode('prontuario')) navigateToProntuario();
+            else if (tipo === 'medicamento_horario' && pode('medicamentos')) navigateToAdministracaoMedicamentos();
+          }} /></div></details>}
+          {ponto.isError && frentes.ponto && <p className="text-white text-sm" role="alert">Não foi possível conferir a escala. Você pode abrir o ponto para tentar novamente.</p>}
 
-          {/* A. PRINCIPAIS — uso diário */}
-          <section>
-            <div className="flex items-center gap-2 mb-3 px-1">
-              <div className="h-1 w-8 bg-green-300 rounded-full" />
-              <h2 className="text-white text-sm sm:text-base font-semibold uppercase tracking-wider">Principais</h2>
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {funcionarioRegistraPonto && pode('ponto') && (
-                <FeatureCard title="Registro de Ponto" description="Entrada, saída e intervalos" icon={CalendarRange} color="green" buttonLabel="Registrar" onClick={navigateToRegistroPonto} featured />
-              )}
-              {pode('portal_cuidados') ? (
-                <FeatureCard title="Portal de Cuidados" description="Rotina e fichas dos residentes" icon={FileHeart} color="green" buttonLabel="Abrir" onClick={() => navigate('/cuidados')} featured />
-              ) : (
-                <>
-                  {pode('prontuario') && <FeatureCard title="Prontuário Eletrônico" description="Atividades dos residentes" icon={FileHeart} color="green" buttonLabel="Acessar" onClick={navigateToProntuario} featured />}
-                  {pode('temperatura') && <FeatureCard title="Controle de Temperatura" description="Sala de medicamentos" icon={Thermometer} color="green" buttonLabel="Registrar" onClick={navigateToTemperatura} featured />}
-                  {pode('intercorrencias') && <FeatureCard title="Intercorrências" description="Registre e acompanhe" icon={AlertTriangle} color="red" buttonLabel="Registrar" onClick={navigateToIntercorrencias} featured />}
-                </>
-              )}
-            </div>
-          </section>
-
-          {/* B1. MEU RH */}
-          <section>
+          {/* Autoatendimento: somente dados do próprio colaborador. */}
+          {mostrarRH && <section aria-label="Serviços do Meu RH">
             <div className="flex items-center gap-2 mb-3 px-1">
               <div className="h-1 w-8 bg-blue-300 rounded-full" />
               <h2 className="text-white text-sm sm:text-base font-semibold uppercase tracking-wider">Meu RH</h2>
@@ -504,24 +510,10 @@ export default function FuncionarioAccess() {
             </div>
           </section>
 
-          {/* B2. RESIDENTES — só para quem ainda não tem o Portal de Cuidados (compatibilidade) */}
-          {!pode('portal_cuidados') && (
-          <section>
-            <div className="flex items-center gap-2 mb-3 px-1">
-              <div className="h-1 w-8 bg-purple-300 rounded-full" />
-              <h2 className="text-white text-sm sm:text-base font-semibold uppercase tracking-wider">Residentes</h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {pode('meus_prontuarios') && <FeatureCard title="Meus Prontuários" description="Prontuários que você preencheu" icon={FileSearch} color="cyan" buttonLabel="Ver Registros" onClick={navigateToMeusProntuarios} />}
-              {pode('fraldas') && <FeatureCard title="Controle de Fraldas" description="Uso e estoque de fraldas" icon={Baby} color="purple" buttonLabel="Acessar" onClick={navigateToFraldas} />}
-              {pode('medicamentos') && <FeatureCard title="Medicamentos" description="Administração e confirmação" icon={Pill} color="orange" buttonLabel="Administrar" onClick={navigateToAdministracaoMedicamentos} />}
-              {pode('vacinas') && <FeatureCard title="Cartão Vacinal" description="Consulte e registre vacinas" icon={Syringe} color="pink" buttonLabel="Acessar" onClick={navigateToVacinas} />}
-            </div>
-          </section>
-          )}
+          }
 
           {/* D. PAINEL DO SUPERVISOR (unificado) */}
-          {pode('supervisor') && (
+          {frentes.supervisao && (
             <section>
               <div className="flex items-center gap-2 mb-3 px-1">
                 <div className="h-1 w-8 bg-indigo-300 rounded-full" />
@@ -554,13 +546,13 @@ export default function FuncionarioAccess() {
           )}
 
           {/* C. Menos importante */}
-          <section>
+          {mostrarRH && <section>
             <div className="flex items-center gap-2 mb-3 px-1">
               <div className="h-1 w-8 bg-amber-300 rounded-full" />
               <h2 className="text-white/80 text-xs sm:text-sm font-medium uppercase tracking-wider">Outros</h2>
             </div>
             {pode('feedback') && <FeatureCard title="Feedback do Sistema" description="Avalie e sugira melhorias para o SENEXCARE" icon={MessageSquareHeart} color="amber" buttonLabel="Avaliar" onClick={navigateToFeedback} />}
-          </section>
+          </section>}
 
 
           {funcionarioId && (

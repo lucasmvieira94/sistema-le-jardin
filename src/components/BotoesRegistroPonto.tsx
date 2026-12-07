@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { pausasDoRegistro, registroDaJornada, type RegistroPontoDia } from '@/utils/pontoInteligente';
+import type { usePontoInteligente } from '@/hooks/usePontoInteligente';
 import { Button } from '@/components/ui/button';
 import { LogIn, LogOut, PauseCircle, PlayCircle, Loader2, Check, MapPinOff, Coffee, AlertTriangle } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
@@ -27,6 +29,7 @@ interface BotoesRegistroPontoProps {
   latitude: number | null;
   longitude: number | null;
   onRegistroRealizado: () => void;
+  contexto: ReturnType<typeof usePontoInteligente>;
 }
 
 type TipoRegistro = 'entrada' | 'pausa_inicio' | 'pausa_fim' | 'saida';
@@ -72,31 +75,35 @@ export default function BotoesRegistroPonto({
   funcionarioNome, 
   latitude, 
   longitude,
-  onRegistroRealizado 
+  onRegistroRealizado,
+  contexto
 }: BotoesRegistroPontoProps) {
   const navigate = useNavigate();
   const [registrando, setRegistrando] = useState<TipoRegistro | null>(null);
-  const [status, setStatus] = useState<RegistroStatus>({
-    temEntrada: false,
-    temSaida: false,
-    pausas: [],
-    pausaAberta: false,
-  });
+  const registroAtual = contexto.sugestao?.registro ?? null;
+  const pausas = pausasDoRegistro(registroAtual);
+  const status: RegistroStatus = {
+    temEntrada: !!registroAtual?.entrada, temSaida: !!registroAtual?.saida,
+    pausas, pausaAberta: pausas.some(p => p.inicio && !p.fim),
+  };
   const [alertaAberto, setAlertaAberto] = useState(false);
   const [alertaInfo, setAlertaInfo] = useState({ tipo: '', horario: '' });
   const [alertaEhPausa, setAlertaEhPausa] = useState(false);
+  const [configuracaoCarregada, setConfiguracaoCarregada] = useState(false);
+  const [configuracaoErro, setConfiguracaoErro] = useState(false);
   const [geofenceConfig, setGeofenceConfig] = useState<GeofenceConfig | null>(null);
   const [biometriaOpen, setBiometriaOpen] = useState(false);
   const [tipoPendente, setTipoPendente] = useState<TipoRegistro | null>(null);
   const [temBiometriaCadastrada, setTemBiometriaCadastrada] = useState<boolean | null>(null);
-  const [intervaloPreAssinalado, setIntervaloPreAssinalado] = useState<boolean>(false);
-  const [intervaloMinutos, setIntervaloMinutos] = useState<number>(60);
+  const intervaloPreAssinalado = contexto.data?.preAssinalado ?? false;
+  const [intervaloPadrao, setIntervaloPadrao] = useState(60);
+  const intervaloMinutos = contexto.data?.intervaloMinutos || intervaloPadrao;
   const [tickAgora, setTickAgora] = useState<Date>(new Date());
   const avisoFimRef = React.useRef(false);
   const [confirmSaidaAberto, setConfirmSaidaAberto] = useState(false);
-  const [horarioEntradaEscala, setHorarioEntradaEscala] = useState<string | null>(null);
+  const horarioEntradaEscala = contexto.sugestao?.escala?.entrada ?? null;
   /** Se o dia de hoje está previsto na escala do funcionário (null = ainda carregando/sem escala). */
-  const [diaPrevistoEscala, setDiaPrevistoEscala] = useState<boolean | null>(null);
+  const diaPrevistoEscala = contexto.sugestao?.escala?.deve_trabalhar ?? null;
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [justificativaAberta, setJustificativaAberta] = useState(false);
   const [justificativaTexto, setJustificativaTexto] = useState('');
@@ -217,89 +224,8 @@ export default function BotoesRegistroPonto({
     return h > 0 ? `${String(h).padStart(2, '0')}:${base}` : base;
   };
 
-  // Carregar status atual dos registros (considera turnos noturnos que cruzam a meia-noite)
-  const carregarStatus = async () => {
-    try {
-      const agora = new Date();
-      const hoje = formatInTimeZone(agora, 'America/Sao_Paulo', 'yyyy-MM-dd');
-      const ontem = formatInTimeZone(new Date(agora.getTime() - 24*60*60*1000), 'America/Sao_Paulo', 'yyyy-MM-dd');
-      
-      // Primeiro, verifica se existe registro de HOJE
-      const { data: registroHoje } = await supabase
-        .from('registros_ponto')
-        .select('entrada, intervalo_inicio, intervalo_fim, saida, intervalos_pausas')
-        .eq('funcionario_id', funcionarioId)
-        .eq('data', hoje)
-        .single();
-
-      if (registroHoje) {
-        const pausas = parsePausas((registroHoje as any).intervalos_pausas);
-        setStatus({
-          temEntrada: !!registroHoje.entrada,
-          temSaida: !!registroHoje.saida,
-          pausas,
-          pausaAberta: pausas.some((p) => p.inicio && !p.fim),
-        });
-        return;
-      }
-
-      // Se não há registro hoje, verifica se há registro de ONTEM sem saída (turno noturno)
-      const { data: registroOntem } = await supabase
-        .from('registros_ponto')
-        .select('entrada, intervalo_inicio, intervalo_fim, saida, intervalos_pausas')
-        .eq('funcionario_id', funcionarioId)
-        .eq('data', ontem)
-        .is('saida', null)
-        .single();
-
-      if (registroOntem && registroOntem.entrada) {
-        // Existe um turno aberto de ontem - mostrar como se tivesse entrada
-        const pausas = parsePausas((registroOntem as any).intervalos_pausas);
-        setStatus({
-          temEntrada: true,
-          temSaida: false,
-          pausas,
-          pausaAberta: pausas.some((p) => p.inicio && !p.fim),
-        });
-        return;
-      }
-
-      // Não há registro aberto
-      setStatus({
-        temEntrada: false,
-        temSaida: false,
-        pausas: [],
-        pausaAberta: false,
-      });
-    } catch (error) {
-      console.error('Erro ao carregar status:', error);
-    }
-  };
-
-  useEffect(() => {
-    if (funcionarioId) {
-      carregarStatus();
-    }
-  }, [funcionarioId]);
-
-  // Verifica se o dia de hoje está previsto na escala do funcionário
-  useEffect(() => {
-    if (!funcionarioId) return;
-    (async () => {
-      const hoje = formatInTimeZone(new Date(), 'America/Sao_Paulo', 'yyyy-MM-dd');
-      const { data, error } = await supabase.rpc('preencher_horarios_por_escala', {
-        p_funcionario_id: funcionarioId,
-        p_data_inicio: hoje,
-        p_data_fim: hoje,
-      });
-      if (error || !data || (data as any[]).length === 0) {
-        // Sem escala definida: não bloqueia o registro
-        setDiaPrevistoEscala(null);
-        return;
-      }
-      setDiaPrevistoEscala(!!(data as any[])[0].deve_trabalhar);
-    })();
-  }, [funcionarioId]);
+  // A página, a sugestão e a gravação consultam a mesma jornada (inclui noite anterior).
+  const carregarStatus = () => contexto.refetch();
 
   // Tick de 1s enquanto houver intervalo em andamento (contador regressivo)
   useEffect(() => {
@@ -338,13 +264,13 @@ export default function BotoesRegistroPonto({
   useEffect(() => {
     if (!funcionarioId) return;
     (async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('funcionarios')
-        .select('biometria_facial, escala_id, tenant_id, exigir_biometria')
+        .select('biometria_facial, tenant_id, exigir_biometria')
         .eq('id', funcionarioId)
         .single();
+      if (error || !data) { setConfiguracaoErro(true); return; }
       setTemBiometriaCadastrada(!!(data as any)?.biometria_facial && ((data as any)?.exigir_biometria ?? true));
-      const escalaId = (data as any)?.escala_id;
       setTenantId((data as any)?.tenant_id ?? null);
       // Padrão da empresa usado quando a escala não define duração própria
       const { data: cfg } = await supabase
@@ -352,34 +278,21 @@ export default function BotoesRegistroPonto({
         .select('intervalo_minimo_minutos')
         .maybeSingle();
       const padraoEmpresa = Number((cfg as any)?.intervalo_minimo_minutos) || 60;
-      if (escalaId) {
-        const { data: esc } = await supabase
-          .from('escalas')
-          .select('intervalo_pre_assinalado, entrada, intervalo_minutos')
-          .eq('id', escalaId)
-          .single();
-        setIntervaloPreAssinalado(!!(esc as any)?.intervalo_pre_assinalado);
-        const minutosEscala = Number((esc as any)?.intervalo_minutos);
-        setIntervaloMinutos(Number.isFinite(minutosEscala) && minutosEscala > 0 ? minutosEscala : padraoEmpresa);
-        setHorarioEntradaEscala((esc as any)?.entrada ?? null);
-      } else {
-        setIntervaloPreAssinalado(false);
-        setIntervaloMinutos(padraoEmpresa);
-        setHorarioEntradaEscala(null);
-      }
+      setIntervaloPadrao(padraoEmpresa);
     })();
   }, [funcionarioId]);
 
   // Carrega a configuração de geofence
   useEffect(() => {
     const carregarGeofence = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('configuracoes_empresa')
         .select('geofence_ativo, geofence_latitude, geofence_longitude, geofence_raio_metros')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
 
+      if (error) { setConfiguracaoErro(true); return; }
       if (data) {
         setGeofenceConfig({
           geofence_ativo: (data as any).geofence_ativo ?? false,
@@ -388,6 +301,7 @@ export default function BotoesRegistroPonto({
           geofence_raio_metros: (data as any).geofence_raio_metros ?? 150,
         });
       }
+      setConfiguracaoCarregada(true);
     };
     carregarGeofence();
   }, []);
@@ -441,27 +355,23 @@ export default function BotoesRegistroPonto({
         registroExistente = registro;
         errorBusca = error;
       } else {
-        const { data: registro, error } = await supabase
+        const { data: registros, error } = await supabase
           .from('registros_ponto')
           .select('*')
           .eq('funcionario_id', funcionarioId)
-          .or(`data.eq.${data},data.eq.${formatInTimeZone(new Date(Date.now() - 24*60*60*1000), 'America/Sao_Paulo', 'yyyy-MM-dd')}`)
-          .order('data', { ascending: false })
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .single();
-        
-        registroExistente = registro;
+          .gte('data', formatInTimeZone(new Date(agora.getTime() - 86400000), 'America/Sao_Paulo', 'yyyy-MM-dd'))
+          .lte('data', data);
+        registroExistente = registroDaJornada((registros ?? []) as RegistroPontoDia[], data);
         errorBusca = error;
-        
-        if (registroExistente) {
-          dataReferencia = registroExistente.data;
-        }
+        if (!registroExistente?.entrada || registroExistente.saida) throw new Error('Nenhuma jornada em andamento. Atualize a tela.');
+        dataReferencia = registroExistente.data;
       }
 
       if (errorBusca && errorBusca.code !== 'PGRST116') {
         throw errorBusca;
       }
+
+      if (tipo === 'entrada' && registroExistente?.entrada) throw new Error('Sua entrada já foi registrada. Atualize a tela.');
 
       let updateData: any = {
         latitude: latitude || null,
@@ -473,7 +383,7 @@ export default function BotoesRegistroPonto({
           updateData.entrada = horario;
           break;
         case 'pausa_inicio': {
-          const pausasAtuais = parsePausas((registroExistente as any)?.intervalos_pausas);
+          const pausasAtuais = pausasDoRegistro(registroExistente as RegistroPontoDia | null);
           if (pausasAtuais.some((p) => p.inicio && !p.fim)) {
             throw new Error('Já existe um intervalo em andamento. Finalize-o antes de iniciar outro.');
           }
@@ -486,7 +396,7 @@ export default function BotoesRegistroPonto({
           break;
         }
         case 'pausa_fim': {
-          const pausasAtuais = parsePausas((registroExistente as any)?.intervalos_pausas);
+          const pausasAtuais = pausasDoRegistro(registroExistente as RegistroPontoDia | null);
           const idx = pausasAtuais.findIndex((p) => p.inicio && !p.fim);
           if (idx === -1) {
             throw new Error('Nenhum intervalo aberto para finalizar.');
@@ -499,7 +409,7 @@ export default function BotoesRegistroPonto({
         }
         case 'saida': {
           updateData.saida = horario;
-          const pausasAtuais = parsePausas((registroExistente as any)?.intervalos_pausas);
+          const pausasAtuais = pausasDoRegistro(registroExistente as RegistroPontoDia | null);
           // Não inferir intervalo automático quando: escala pré-assinalada,
           // ou já houve pausas registradas, ou intervalo_inicio já preenchido.
           if (
@@ -620,6 +530,7 @@ export default function BotoesRegistroPonto({
   const diaNaoPrevisto = diaPrevistoEscala === false && !status.temEntrada;
 
   const registrarPonto = (tipo: TipoRegistro) => {
+    if (contexto.isFetching || contexto.isError || !contexto.data || registrando || !configuracaoCarregada || configuracaoErro || temBiometriaCadastrada === null) return;
     // Bloqueios de jornada
     if (jornadaConcluida) {
       toast({
@@ -672,8 +583,19 @@ export default function BotoesRegistroPonto({
   const validacao = validarGeofence(geofenceConfig, latitude, longitude);
   const geofenceAtiva = geofenceConfig?.geofence_ativo === true;
 
+  if (configuracaoErro) return <p role="alert">Não foi possível conferir as regras de localização e identificação. Volte ao Meu acesso e tente novamente. Nenhuma marcação foi feita.</p>;
+  if (contexto.isPending || !configuracaoCarregada || temBiometriaCadastrada === null) return <p role="status" className="text-center py-8">Conferindo sua escala e seus registros...</p>;
+  if (contexto.isError) return <div role="alert" className="space-y-4 text-center"><p>Não foi possível conferir seus registros. Nenhuma marcação foi feita.</p><Button onClick={() => contexto.refetch()}>Tentar novamente</Button></div>;
+  const recomendado = contexto.sugestao?.acao;
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
+      <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 space-y-2">
+        <p className="font-semibold text-lg">{status.temSaida ? 'Expediente encerrado' : status.pausaAberta ? 'Você está no intervalo' : status.temEntrada ? 'Você está trabalhando' : 'Pronto para começar?'}</p>
+        <p className="text-muted-foreground text-base">{contexto.sugestao?.motivo}</p>
+        {contexto.sugestao?.escala?.entrada && <p className="text-sm text-muted-foreground">Horário previsto: {contexto.sugestao.escala.entrada.slice(0,5)} às {contexto.sugestao.escala.saida?.slice(0,5)} · {formatInTimeZone(new Date(`${contexto.sugestao.escala.data}T12:00:00-03:00`), 'America/Sao_Paulo', 'dd/MM/yyyy')}</p>}
+        <p className="text-sm">Toque no botão e siga a confirmação. Nada é registrado automaticamente.</p>
+      </div>
       {/* Indicador de geofence */}
       {geofenceAtiva && (
         <div
@@ -711,7 +633,7 @@ export default function BotoesRegistroPonto({
       {proximoPrincipal && proximoPrincipal.tipo === 'entrada' && !diaNaoPrevisto && (
         <Button
           onClick={() => registrarPonto('entrada')}
-          disabled={registrando !== null || (geofenceAtiva && !validacao.permitido)}
+          disabled={contexto.isFetching || registrando !== null || (geofenceAtiva && !validacao.permitido)}
           className="w-full h-20 text-xl font-bold shadow-lg bg-primary hover:bg-primary/90"
           size="lg"
         >
@@ -723,7 +645,7 @@ export default function BotoesRegistroPonto({
           ) : (
             <div className="flex items-center gap-3">
               <LogIn className="w-7 h-7" />
-              <span>REGISTRAR ENTRADA</span>
+              <span>Registrar minha entrada</span>
             </div>
           )}
         </Button>
@@ -746,7 +668,7 @@ export default function BotoesRegistroPonto({
       {/* Botões de Intervalo (só aparecem após entrada e antes da saída) */}
       {mostrarIntervalos && (
         <div
-          className={`rounded-2xl border-2 p-4 space-y-3 transition-colors ${
+          className={`order-2 rounded-2xl border-2 p-4 space-y-3 transition-colors ${
             status.pausaAberta
               ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/30'
               : 'border-dashed border-muted-foreground/30 bg-muted/30'
@@ -761,13 +683,13 @@ export default function BotoesRegistroPonto({
             <p className="text-sm font-semibold">
               {status.pausaAberta
                 ? 'Intervalo em andamento'
-                : 'Intervalo (opcional)'}
+                : 'Vai fazer uma pausa?'}
             </p>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             {status.pausaAberta
-              ? 'Volte aqui ao retornar e toque em "Finalizar Intervalo".'
-              : 'Você pode iniciar e finalizar o intervalo quantas vezes precisar.'}
+              ? 'Ao voltar ao trabalho, toque em "Voltei do intervalo".'
+              : 'Use este botão para descansar. Não use a saída para fazer intervalo.'}
           </p>
 
           {/* Contador regressivo do intervalo */}
@@ -803,11 +725,11 @@ export default function BotoesRegistroPonto({
             onClick={() =>
               registrarPonto(status.pausaAberta ? 'pausa_fim' : 'pausa_inicio')
             }
-            disabled={registrando !== null}
+            disabled={contexto.isFetching || registrando !== null}
             className={`w-full h-16 text-base font-bold ${
               status.pausaAberta
-                ? 'bg-amber-500 text-white hover:bg-amber-500/90'
-                : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                : recomendado === 'pausa_inicio' ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
             }`}
           >
             {registrando === 'pausa_inicio' || registrando === 'pausa_fim' ? (
@@ -815,12 +737,12 @@ export default function BotoesRegistroPonto({
             ) : status.pausaAberta ? (
               <div className="flex items-center gap-2">
                 <PlayCircle className="w-6 h-6" />
-                <span>FINALIZAR INTERVALO</span>
+                <span>Voltei do intervalo</span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
                 <PauseCircle className="w-6 h-6" />
-                <span>INICIAR INTERVALO</span>
+                <span>Iniciar meu intervalo</span>
               </div>
             )}
           </Button>
@@ -858,7 +780,7 @@ export default function BotoesRegistroPonto({
 
       {/* Botão de SAÍDA — separado visualmente para evitar toque acidental */}
       {proximoPrincipal && proximoPrincipal.tipo === 'saida' && (
-        <div className="pt-2 border-t border-dashed border-muted-foreground/30">
+        <div className={`pt-2 border-t border-dashed border-muted-foreground/30 ${recomendado === 'saida' ? 'order-1' : 'order-3'}`}>
           {status.pausaAberta && (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -871,12 +793,12 @@ export default function BotoesRegistroPonto({
           <Button
             onClick={() => setConfirmSaidaAberto(true)}
             disabled={
-              registrando !== null ||
+              contexto.isFetching || registrando !== null ||
               status.pausaAberta ||
               (geofenceAtiva && !validacao.permitido)
             }
             variant="outline"
-            className="w-full h-16 text-base font-bold border-2 border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground"
+            className={`w-full h-16 text-lg font-bold border-2 ${recomendado === 'saida' ? 'bg-primary text-primary-foreground hover:bg-primary/90 border-primary' : 'border-border text-foreground hover:bg-muted'}`}
           >
             {registrando === 'saida' ? (
               <div className="flex items-center gap-3">
@@ -886,7 +808,7 @@ export default function BotoesRegistroPonto({
             ) : (
               <div className="flex items-center gap-3">
                 <LogOut className="w-6 h-6" />
-                <span>ENCERRAR JORNADA (SAÍDA)</span>
+                <span>Registrar minha saída</span>
               </div>
             )}
           </Button>
@@ -899,7 +821,7 @@ export default function BotoesRegistroPonto({
           <div className="flex items-center gap-2">
             <Coffee className="w-5 h-5 shrink-0" />
             <p className="font-semibold">
-              Intervalo pré-assinalado — sem registro manual
+              Seu intervalo já é considerado automaticamente
             </p>
           </div>
           <p className="text-[13px] leading-snug text-primary/90">
@@ -937,7 +859,7 @@ export default function BotoesRegistroPonto({
           </AlertDialogHeader>
           <AlertDialogFooter className="sm:justify-center">
             <AlertDialogAction className="w-full sm:w-auto" onClick={handleConfirmarAlerta}>
-              OK
+              Entendi
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -970,7 +892,7 @@ export default function BotoesRegistroPonto({
               Sim, encerrar jornada
             </AlertDialogAction>
             <AlertDialogCancel className="w-full mt-0">
-              Cancelar
+              Continuar trabalhando
             </AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>

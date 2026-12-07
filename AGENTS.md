@@ -47,3 +47,6 @@
 - Workday/day-off rules live only in `public.dia_de_trabalho` and its mirror `src/utils/diaDeTrabalho.ts` (parity test runs the migration in PGlite), so schedule, timesheet and attendance alerts cannot diverge.
 - Care-shift boundaries live only in `plantao_horarios`/`plantao_data_ocorrencia`; the portal uses the server clock and supervision uses the snapshot's own time, so listing, confirmation and supervision agree.
 - Diaper stock is deducted only by the `uso_fraldas` insert trigger (row lock); clients never write the balance after recording use.
+
+- Smart punch-in suggestions use `pontoInteligente.ts` and `usePontoInteligente` with the effective-date schedule RPC; they never write punches or change payroll tolerance, so navigation and attendance calculations stay separate.
+- The employee entry routes only after a fresh PIN/biometric callback, while punch reads and writes share open-shift selection; returning to the menu cannot create redirect loops or overwrite an overnight shift.
