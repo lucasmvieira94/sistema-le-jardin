@@ -60,11 +60,11 @@ function FeatureCard({ title, description, icon: Icon, color, buttonLabel, onCli
         <div className={`w-11 h-11 sm:w-14 sm:h-14 ${c.bgSoft} rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-3`}>
           <Icon className={`w-5 h-5 sm:w-7 sm:h-7 ${c.icon}`} />
         </div>
-        <CardTitle className={`${c.title} text-sm sm:text-base leading-tight`}>{title}</CardTitle>
+        <CardTitle className={`${c.title} text-base sm:text-lg leading-tight`}>{title}</CardTitle>
       </CardHeader>
       <CardContent className="text-center p-3 sm:p-5 pt-0">
-        <p className="text-gray-600 mb-2 sm:mb-3 text-xs sm:text-sm min-h-[2.5rem]">{description}</p>
-        <Button className={`w-full ${c.button} text-xs sm:text-sm py-2`} onClick={(e) => { e.stopPropagation(); onClick(); }}>
+        <p className="text-gray-700 mb-3 text-sm sm:text-base min-h-[2.5rem]">{description}</p>
+        <Button className={`w-full ${c.button} text-base h-12`} onClick={(e) => { e.stopPropagation(); onClick(); }}>
           {buttonLabel}
         </Button>
       </CardContent>
@@ -116,7 +116,6 @@ export default function FuncionarioAccess() {
   const [funcionarioAcessoSupervisor, setFuncionarioAcessoSupervisor] = useState<boolean>(() => loadSession()?.acessoSupervisor ?? false);
   const [currentTime, setCurrentTime] = useState(new Date());
   const [companyName, setCompanyName] = useState<string>('Sistema de Gestão');
-  const [companyLogo, setCompanyLogo] = useState<string>('');
   // Estado para validação biométrica após PIN
   const [pendingBiometria, setPendingBiometria] = useState<null | {
     id: string;
@@ -183,7 +182,7 @@ export default function FuncionarioAccess() {
       try {
         const { data, error } = await supabase
           .from('configuracoes_empresa')
-          .select('nome_empresa, logo_url')
+          .select('nome_empresa')
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -195,7 +194,6 @@ export default function FuncionarioAccess() {
 
         if (data) {
           setCompanyName(data.nome_empresa || 'Sistema de Gestão');
-          setCompanyLogo(data.logo_url || '');
         }
       } catch (error) {
         console.error('Erro ao buscar configurações:', error);
@@ -356,24 +354,12 @@ export default function FuncionarioAccess() {
       <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 flex items-center justify-center p-2 sm:p-4">
         <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-8 w-full max-w-md">
           <div className="text-center mb-6 sm:mb-8 -mt-2">
-            {companyLogo ? (
-              <img 
-                src={companyLogo} 
-                alt={`Logo ${companyName}`} 
-                className="w-64 h-64 sm:w-96 sm:h-96 md:w-128 md:h-128 lg:w-160 lg:h-160 mx-auto mb-3 sm:mb-4 object-contain"
-              />
-            ) : (
-              <img 
-                src={careLogo} 
-                alt={`Logo ${companyName} — SenexCare`} 
-                className="w-64 h-64 sm:w-96 sm:h-96 md:w-128 md:h-128 lg:w-160 lg:h-160 mx-auto -mt-4 mb-0 object-contain"
-              />
-            )}
+            <img src={careLogo} alt="SenexCare" className="w-40 h-40 sm:w-48 sm:h-48 mx-auto -mt-2 mb-2 object-contain" />
             <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2">
               {companyName}
             </h1>
             <p className="text-sm sm:text-base text-gray-600 mb-4 px-2">
-              Digite seu código para acessar Ponto, Meu RH e Cuidados
+              Digite o seu código de 4 números
             </p>
           </div>
           
@@ -427,48 +413,14 @@ export default function FuncionarioAccess() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-2 sm:p-4">
       <div className="container mx-auto max-w-2xl">
-        {/* Header com saudação */}
-        <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-xl mb-4 sm:mb-6">
-          <div className="text-center space-y-3 sm:space-y-4">
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-3">
-              {companyLogo ? (
-                <img 
-                  src={companyLogo} 
-                  alt={`Logo ${companyName}`} 
-                  className="w-28 h-24 object-contain flex-shrink-0"
-                />
-              ) : (
-                <img 
-                  src={careLogo} 
-                  alt={`Logo ${companyName} — SenexCare`} 
-                  className="w-28 h-24 object-contain flex-shrink-0"
-                />
-              )}
-              <div className="text-center sm:text-left">
-                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-green-700 break-words">
-                  Área do Colaborador
-                </h1>
-                <p className="text-sm sm:text-base text-gray-600">
-                  {getGreeting()}, {funcionarioNome.split(' ')[0]}! Bem-vindo(a) ao sistema
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center justify-center gap-2 text-muted-foreground text-xs sm:text-sm">
-              <CalendarRange className="w-3 h-3 sm:w-4 sm:h-4 flex-shrink-0" />
-              <span className="break-words text-center">{currentTime.toLocaleDateString('pt-BR', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}</span>
-            </div>
-            
-            <div className="text-lg sm:text-xl font-medium flex items-center justify-center gap-2">
-              <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-              {formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm:ss')}
-            </div>
-          </div>
+        {/* Cabeçalho simples: logo do sistema, nome da empresa, saudação e hora */}
+        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xl mb-4 sm:mb-6 text-center space-y-2">
+          <img src={careLogo} alt="SenexCare" className="w-20 h-20 mx-auto object-contain" />
+          <h1 className="text-xl sm:text-2xl font-bold text-green-800 break-words">{companyName}</h1>
+          <p className="text-lg sm:text-xl text-gray-800">{getGreeting()}, <strong>{funcionarioNome.split(' ')[0]}</strong>!</p>
+          <p className="text-4xl sm:text-5xl font-bold tabular-nums text-green-700">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
+          <p className="text-sm sm:text-base text-gray-600 capitalize">{currentTime.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <p className="text-base font-medium text-gray-800 pt-2">O que você quer fazer agora? Toque em uma opção abaixo.</p>
         </div>
 
         {/* Seleção de funcionalidade */}
