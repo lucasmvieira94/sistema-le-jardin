@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { CalendarRange, FileHeart, Clock, User, Shield, Thermometer, Baby, CalendarDays, MessageSquareHeart, Eye, FileSearch, AlertTriangle, Trophy, Pill, Syringe, Receipt } from "lucide-react";
+import { KeyRound, Bell, PenLine, ShieldAlert, Fingerprint, HeartHandshake, Briefcase, FileText, LayoutDashboard, Users, LogOut, CalendarRange, FileHeart, Clock, User, Shield, Thermometer, Baby, CalendarDays, MessageSquareHeart, Eye, FileSearch, AlertTriangle, Trophy, Pill, Syringe, Receipt } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePontoInteligente } from "@/hooks/usePontoInteligente";
 import { frentesDoColaborador } from "@/utils/pontoInteligente";
@@ -49,26 +49,19 @@ interface FeatureCardProps {
   featured?: boolean;
 }
 
-function FeatureCard({ title, description, icon: Icon, color, buttonLabel, onClick, featured }: FeatureCardProps) {
-  const c = COLOR_MAP[color];
+/** Bloco grande e direto: ícone + título curto, pensado para quem tem pouca prática. */
+function FeatureCard({ title, description, icon: Icon, buttonLabel, onClick, featured }: FeatureCardProps) {
   return (
-    <Card
+    <button
+      type="button"
       onClick={onClick}
-      className={`cursor-pointer transition-all duration-200 active:scale-95 sm:hover:scale-[1.03] border-2 ${c.hoverBorder} ${featured ? 'shadow-lg ring-1 ring-white/40' : 'hover:shadow-lg'}`}
+      aria-label={`${buttonLabel}: ${title}`}
+      title={description}
+      className={`w-full rounded-3xl p-5 flex flex-col items-center justify-center gap-3 min-h-[9.5rem] transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-senex-light ${featured ? 'bg-senex-light text-senex-deep shadow-lg' : 'bg-senex-soft text-senex-light border border-senex-light/20'}`}
     >
-      <CardHeader className="text-center pb-2 sm:pb-3 p-3 sm:p-5">
-        <div className={`w-11 h-11 sm:w-14 sm:h-14 ${c.bgSoft} rounded-full flex items-center justify-center mx-auto mb-2 sm:mb-3`}>
-          <Icon className={`w-5 h-5 sm:w-7 sm:h-7 ${c.icon}`} />
-        </div>
-        <CardTitle className={`${c.title} text-base sm:text-lg leading-tight`}>{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-center p-3 sm:p-5 pt-0">
-        <p className="text-gray-700 mb-3 text-sm sm:text-base min-h-[2.5rem]">{description}</p>
-        <Button className={`w-full ${c.button} text-base h-12`} onClick={(e) => { e.stopPropagation(); onClick(); }}>
-          {buttonLabel}
-        </Button>
-      </CardContent>
-    </Card>
+      <Icon className="w-12 h-12" />
+      <span className="text-xl font-bold leading-tight text-center">{title}</span>
+    </button>
   );
 }
 
@@ -351,47 +344,19 @@ export default function FuncionarioAccess() {
   if (!funcionarioId) {
     return (
       <>
-      <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 flex items-center justify-center p-2 sm:p-4">
-        <div className="bg-white rounded-2xl shadow-xl p-4 sm:p-8 w-full max-w-md">
-          <div className="text-center mb-6 sm:mb-8 -mt-2">
-            <img src={careLogo} alt="SenexCare" className="w-40 h-40 sm:w-48 sm:h-48 mx-auto -mt-2 mb-2 object-contain" />
-            <h1 className="text-lg sm:text-2xl font-bold text-gray-900 mb-2">
-              {companyName}
-            </h1>
-            <p className="text-sm sm:text-base text-gray-600 mb-4 px-2">
-              Digite o seu código de 4 números
-            </p>
+      <div className="min-h-screen bg-senex-deep flex items-center justify-center p-4">
+        <div className="w-full max-w-md text-center space-y-6">
+          <div className="w-28 h-28 mx-auto rounded-full bg-white flex items-center justify-center shadow-xl">
+            <img src={careLogo} alt="SenexCare" className="w-24 h-24 object-contain" />
           </div>
-          
-          <div className="text-center mb-4 sm:mb-6">
-            <div className="flex items-center justify-center gap-2 text-muted-foreground mb-2 text-xs sm:text-sm">
-              <CalendarRange className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="break-words">{currentTime.toLocaleDateString('pt-BR', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}</span>
-            </div>
-            <div className="text-base sm:text-lg font-medium flex items-center justify-center gap-2">
-              <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-              {formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm:ss')}
-            </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white break-words">{companyName}</h1>
+          <p className="text-5xl font-bold tabular-nums text-senex-light">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
+          <div className="rounded-3xl bg-white p-5 shadow-xl">
+            <CodigoFuncionarioInput onFuncionarioValidado={handleFuncionarioValidado} />
           </div>
-          
-          <CodigoFuncionarioInput onFuncionarioValidado={handleFuncionarioValidado} />
-          
-          {/* Botão de Acesso Administrativo */}
-          <div className="mt-6 text-center">
-            <Button
-              onClick={navigateToAuth}
-              variant="outline"
-              className="px-4 sm:px-6 py-2 text-sm sm:text-base border-green-700 text-green-700 hover:bg-green-700 hover:text-white transition-colors"
-            >
-              <Shield className="w-4 h-4 mr-2" />
-              Acesso Administrativo
-            </Button>
-          </div>
+          <Button onClick={navigateToAuth} variant="ghost" className="text-senex-light hover:bg-senex-soft hover:text-white">
+            <Shield className="w-4 h-4 mr-2" /> Gestão
+          </Button>
         </div>
       </div>
       {pendingBiometria && (
@@ -411,54 +376,56 @@ export default function FuncionarioAccess() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 to-green-900 p-2 sm:p-4">
+    <div className="min-h-screen bg-senex-deep p-4">
       <div className="container mx-auto max-w-2xl">
-        {/* Cabeçalho simples: logo do sistema, nome da empresa, saudação e hora */}
-        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-xl mb-4 sm:mb-6 text-center space-y-2">
-          <img src={careLogo} alt="SenexCare" className="w-20 h-20 mx-auto object-contain" />
-          <h1 className="text-xl sm:text-2xl font-bold text-green-800 break-words">{companyName}</h1>
-          <p className="text-lg sm:text-xl text-gray-800">{getGreeting()}, <strong>{funcionarioNome.split(' ')[0]}</strong>!</p>
-          <p className="text-4xl sm:text-5xl font-bold tabular-nums text-green-700">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
-          <p className="text-sm sm:text-base text-gray-600 capitalize">{currentTime.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <p className="text-base font-medium text-gray-800 pt-2">O que você quer fazer agora? Toque em uma opção abaixo.</p>
-        </div>
+        {/* Cabeçalho: logo do sistema, empresa, saudação curta e hora */}
+        <header className="flex items-center gap-4 mb-6 pt-2">
+          <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center flex-shrink-0">
+            <img src={careLogo} alt="SenexCare" className="w-14 h-14 object-contain" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm text-senex-light font-medium truncate">{companyName}</p>
+            <h1 className="text-2xl font-bold text-white truncate">Olá, {funcionarioNome.split(' ')[0]}!</h1>
+          </div>
+          <p className="text-3xl font-bold tabular-nums text-senex-light">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
+        </header>
 
         {/* Seleção de funcionalidade */}
         <div className="space-y-6">
           {modulos === null ? (
-            <p role="status" className="text-white text-center">Verificando seus acessos...</p>
+            <p role="status" className="text-senex-light text-xl text-center">Verificando seus acessos...</p>
           ) : (
-            <section aria-label="Escolha sua área" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {frentes.ponto && <FeatureCard title="Ponto Eletrônico" description={ponto.sugestao?.motivo ?? "Entrada, saída e intervalos"} icon={Clock} color="green" buttonLabel="Registrar Ponto" onClick={navigateToRegistroPonto} featured />}
-              <FeatureCard title="Meu RH" description={docsPendentes ? `${docsPendentes} documento(s) para assinar. Escala, folhas e contracheques.` : "Sua escala, folhas, contracheques e documentos"} icon={User} color="blue" buttonLabel={mostrarRH ? "Fechar Meu RH" : "Abrir Meu RH"} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); if (mostrarRH) next.delete('frente'); else next.set('frente','rh'); return next; })} />
-              {frentes.cuidados && <FeatureCard title="Portal do Cuidador" description="Residentes, rotinas, medicamentos e agenda" icon={FileHeart} color="green" buttonLabel="Entrar nos Cuidados" onClick={() => navigate('/cuidados')} featured />}
+            <section aria-label="Escolha sua área" className="grid grid-cols-2 gap-4">
+              {frentes.ponto && <FeatureCard title="Ponto" description={ponto.sugestao?.motivo ?? "Entrada, saída e intervalos"} icon={Fingerprint} color="green" buttonLabel="Registrar Ponto" onClick={navigateToRegistroPonto} featured />}
+              <FeatureCard title="Meu RH" description={docsPendentes ? `${docsPendentes} documento(s) para assinar. Escala, folhas e contracheques.` : "Sua escala, folhas, contracheques e documentos"} icon={Briefcase} color="blue" buttonLabel={mostrarRH ? "Fechar Meu RH" : "Abrir Meu RH"} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); if (mostrarRH) next.delete('frente'); else next.set('frente','rh'); return next; })} />
+              {frentes.cuidados && <FeatureCard title="Cuidados" description="Residentes, rotinas, medicamentos e agenda" icon={HeartHandshake} color="green" buttonLabel="Entrar nos Cuidados" onClick={() => navigate('/cuidados')} featured />}
             </section>
           )}
-          {frentes.cuidados && <details className="rounded-xl bg-background p-4"><summary className="cursor-pointer font-semibold">Lembretes da equipe</summary><div className="mt-4"><PainelLembretes funcionarioId={funcionarioId} funcionarioNome={funcionarioNome} onAcaoLembrete={tipo => {
+          {frentes.cuidados && <details className="rounded-3xl bg-senex-soft p-4 text-white"><summary className="cursor-pointer text-lg font-semibold flex items-center gap-2"><Bell className="w-6 h-6 text-senex-light" /> Lembretes</summary><div className="mt-4 rounded-2xl bg-background p-2 text-foreground"><PainelLembretes funcionarioId={funcionarioId} funcionarioNome={funcionarioNome} onAcaoLembrete={tipo => {
             if (tipo.startsWith('ponto_') && frentes.ponto) navigateToRegistroPonto();
             else if (tipo.startsWith('prontuario_') && pode('prontuario')) navigateToProntuario();
             else if (tipo === 'medicamento_horario' && pode('medicamentos')) navigateToAdministracaoMedicamentos();
           }} /></div></details>}
-          {ponto.isError && frentes.ponto && <p className="text-white text-sm" role="alert">Não foi possível conferir a escala. Você pode abrir o ponto para tentar novamente.</p>}
+          {ponto.isError && frentes.ponto && <p className="text-senex-light text-base text-center" role="alert">Não deu para ver sua escala agora.</p>}
 
           {/* Autoatendimento: somente dados do próprio colaborador. */}
           {mostrarRH && <section aria-label="Serviços do Meu RH">
             <div className="flex items-center gap-2 mb-3 px-1">
-              <div className="h-1 w-8 bg-blue-300 rounded-full" />
-              <h2 className="text-white text-sm sm:text-base font-semibold uppercase tracking-wider">Meu RH</h2>
+              <div className="h-1 w-8 bg-senex-light rounded-full" />
+              <h2 className="text-white text-lg font-semibold">Meu RH</h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-2 gap-4">
               {funcionarioRegistraPonto && pode('folhas_ponto') && (
-                <FeatureCard title="Minhas Folhas de Ponto" description="Folhas mensais publicadas pelo gestor" icon={Clock} color="blue" buttonLabel="Ver Folhas" onClick={navigateToMinhasFolhasPonto} />
+                <FeatureCard title="Folhas de ponto" description="Folhas mensais publicadas pelo gestor" icon={FileText} color="blue" buttonLabel="Ver Folhas" onClick={navigateToMinhasFolhasPonto} />
               )}
-              {pode('escala') && <FeatureCard title="Minha Escala" description="Seus dias escalados no mês" icon={CalendarDays} color="teal" buttonLabel="Ver Escala" onClick={navigateToMinhaEscala} />}
+              {pode('escala') && <FeatureCard title="Escala" description="Seus dias escalados no mês" icon={CalendarDays} color="teal" buttonLabel="Ver Escala" onClick={navigateToMinhaEscala} />}
               {bioStatus && !bioStatus.cadastrada && (
-                <FeatureCard title="Cadastrar meu rosto" description="Necessário para assinar documentos" icon={ScanFace} color="orange" buttonLabel="Cadastrar" onClick={() => setAutoCadastroOpen(true)} featured />
+                <FeatureCard title="Cadastrar rosto" description="Necessário para assinar documentos" icon={ScanFace} color="orange" buttonLabel="Cadastrar" onClick={() => setAutoCadastroOpen(true)} featured />
               )}
-              {pode('documentos') && <FeatureCard title="Meus Documentos" description={docsPendentes > 0 ? `${docsPendentes} documento(s) para assinar` : "Assine com biometria facial"} icon={FileSignature} color={docsPendentes > 0 ? "red" : "indigo"} buttonLabel={docsPendentes > 0 ? "Assinar agora" : "Ver Documentos"} onClick={navigateToMeusDocumentos} featured={docsPendentes > 0} />}
-              {pode('contracheques') && <FeatureCard title="Meus Contracheques" description="Baixe seus holerites por mês" icon={Receipt} color="emerald" buttonLabel="Ver Contracheques" onClick={navigateToContracheques} />}
-              <FeatureCard title="Canal de Denúncias" description="Relate assédio com sigilo" icon={AlertTriangle} color="teal" buttonLabel="Abrir" onClick={() => window.open('/denuncia', '_blank', 'noopener')} />
-              {pode('desempenho') && <FeatureCard title="Meu Desempenho" description="Pontos, nível e prêmios" icon={Trophy} color="yellow" buttonLabel="Ver Desempenho" onClick={navigateToGamificacao} />}
+              {pode('documentos') && <FeatureCard title={docsPendentes > 0 ? `Assinar (${docsPendentes})` : "Documentos"} description={docsPendentes > 0 ? `${docsPendentes} documento(s) para assinar` : "Assine com biometria facial"} icon={PenLine} color={docsPendentes > 0 ? "red" : "indigo"} buttonLabel={docsPendentes > 0 ? "Assinar agora" : "Ver Documentos"} onClick={navigateToMeusDocumentos} featured={docsPendentes > 0} />}
+              {pode('contracheques') && <FeatureCard title="Contracheques" description="Baixe seus holerites por mês" icon={Receipt} color="emerald" buttonLabel="Ver Contracheques" onClick={navigateToContracheques} />}
+              <FeatureCard title="Denúncias" description="Relate assédio com sigilo" icon={ShieldAlert} color="teal" buttonLabel="Abrir" onClick={() => window.open('/denuncia', '_blank', 'noopener')} />
+              {pode('desempenho') && <FeatureCard title="Prêmios" description="Pontos, nível e prêmios" icon={Trophy} color="yellow" buttonLabel="Ver Desempenho" onClick={navigateToGamificacao} />}
             </div>
           </section>
 
@@ -468,42 +435,23 @@ export default function FuncionarioAccess() {
           {frentes.supervisao && (
             <section>
               <div className="flex items-center gap-2 mb-3 px-1">
-                <div className="h-1 w-8 bg-indigo-300 rounded-full" />
-                <h2 className="text-white text-sm sm:text-base font-semibold uppercase tracking-wider">Supervisão</h2>
+                <div className="h-1 w-8 bg-senex-light rounded-full" />
+                <h2 className="text-white text-lg font-semibold">Supervisão</h2>
               </div>
-              <Card className="cursor-pointer hover:shadow-lg transition-all duration-200 active:scale-[0.99] sm:hover:scale-[1.01] border-2 hover:border-indigo-400 bg-gradient-to-br from-indigo-50 to-white" onClick={navigateToPainelIntercorrencias}>
-                <CardHeader className="pb-3 sm:pb-4 p-4 sm:p-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 sm:w-16 sm:h-16 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
-                      <Eye className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-700" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <CardTitle className="text-indigo-800 text-base sm:text-lg mb-1">Painel do Supervisor</CardTitle>
-                      <p className="text-gray-600 text-sm sm:text-base">Prontuários da equipe, estoques, intercorrências e assistente IA</p>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-4 sm:p-6 pt-0">
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <Button className="w-full bg-indigo-700 hover:bg-indigo-800 text-sm sm:text-base py-2 sm:py-3" onClick={(e) => { e.stopPropagation(); navigateToPainelIntercorrencias(); }}>
-                      Dashboard Operacional
-                    </Button>
-                    <Button variant="outline" className="w-full border-indigo-700 text-indigo-700 hover:bg-indigo-50 text-sm sm:text-base py-2 sm:py-3" onClick={(e) => { e.stopPropagation(); navigateToSupervisor(); }}>
-                      Prontuários da Equipe
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="grid grid-cols-2 gap-4">
+                <FeatureCard title="Painel" description="Estoques, intercorrências e assistente" icon={LayoutDashboard} color="indigo" buttonLabel="Abrir" onClick={navigateToPainelIntercorrencias} />
+                <FeatureCard title="Equipe" description="Prontuários da equipe" icon={Users} color="indigo" buttonLabel="Abrir" onClick={navigateToSupervisor} />
+              </div>
             </section>
           )}
 
           {/* C. Menos importante */}
           {mostrarRH && <section>
             <div className="flex items-center gap-2 mb-3 px-1">
-              <div className="h-1 w-8 bg-amber-300 rounded-full" />
-              <h2 className="text-white/80 text-xs sm:text-sm font-medium uppercase tracking-wider">Outros</h2>
+              <div className="h-1 w-8 bg-senex-light rounded-full" />
+              <h2 className="text-white text-lg font-semibold">Outros</h2>
             </div>
-            {pode('feedback') && <FeatureCard title="Feedback do Sistema" description="Avalie e sugira melhorias para o SENEXCARE" icon={MessageSquareHeart} color="amber" buttonLabel="Avaliar" onClick={navigateToFeedback} />}
+            {pode('feedback') && <FeatureCard title="Opinião" description="Avalie e sugira melhorias para o SENEXCARE" icon={MessageSquareHeart} color="amber" buttonLabel="Avaliar" onClick={navigateToFeedback} />}
           </section>}
 
 
@@ -520,11 +468,11 @@ export default function FuncionarioAccess() {
           {/* Botão de logout */}
           <div className="text-center mt-6 sm:mt-8 space-y-4">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={handleLogout}
-              className="px-6 sm:px-8 text-sm sm:text-base"
+              className="h-12 px-6 text-lg text-senex-light hover:bg-senex-soft hover:text-white"
             >
-              Trocar usuário
+              <LogOut className="w-5 h-5 mr-2" /> Sair
             </Button>
             
             {/* Separador visual */}

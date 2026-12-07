@@ -25,6 +25,7 @@ export default {
 				figtree: ['Figtree', 'sans-serif'],
 			},
 			colors: {
+				senex: { DEFAULT: 'hsl(var(--senex))', deep: 'hsl(var(--senex-deep))', soft: 'hsl(var(--senex-soft))', light: 'hsl(var(--senex-light))' },
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

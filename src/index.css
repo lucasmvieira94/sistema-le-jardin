@@ -16,6 +16,11 @@
     --popover-foreground: 222.2 84% 4.9%;
 
     --primary: 222.2 47.4% 11.2%;
+    /* Verde da marca SenexCare (#095024) e tons para o portal do colaborador */
+    --senex: 142 80% 17%;
+    --senex-deep: 143 82% 11%;
+    --senex-soft: 142 55% 24%;
+    --senex-light: 140 70% 82%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
