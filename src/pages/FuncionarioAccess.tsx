@@ -346,14 +346,11 @@ export default function FuncionarioAccess() {
       <>
       <div className="min-h-screen bg-senex-deep flex items-center justify-center p-4">
         <div className="w-full max-w-md text-center space-y-6">
-          <div className="w-28 h-28 mx-auto rounded-full bg-white flex items-center justify-center shadow-xl">
-            <img src={careLogo} alt="SenexCare" className="w-24 h-24 object-contain" />
-          </div>
+          <img src={careLogo} alt="SenexCare" className="w-32 h-32 mx-auto object-contain" />
           <h1 className="text-2xl sm:text-3xl font-bold text-white break-words">{companyName}</h1>
           <p className="text-5xl font-bold tabular-nums text-senex-light">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
-          <div className="rounded-3xl bg-white p-5 shadow-xl">
-            <CodigoFuncionarioInput onFuncionarioValidado={handleFuncionarioValidado} />
-          </div>
+          <p className="-mt-4 text-lg text-senex-light/90 capitalize">{currentTime.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })}, {formatInTimeZone(currentTime, 'America/Sao_Paulo', 'dd/MM')}</p>
+          <CodigoFuncionarioInput integrado onFuncionarioValidado={handleFuncionarioValidado} />
           <Button onClick={navigateToAuth} variant="ghost" className="text-senex-light hover:bg-senex-soft hover:text-white">
             <Shield className="w-4 h-4 mr-2" /> Gestão
           </Button>
@@ -380,14 +377,15 @@ export default function FuncionarioAccess() {
       <div className="container mx-auto max-w-2xl">
         {/* Cabeçalho: logo do sistema, empresa, saudação curta e hora */}
         <header className="flex items-center gap-4 mb-6 pt-2">
-          <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center flex-shrink-0">
-            <img src={careLogo} alt="SenexCare" className="w-14 h-14 object-contain" />
-          </div>
+          <img src={careLogo} alt="SenexCare" className="w-16 h-16 object-contain flex-shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm text-senex-light font-medium truncate">{companyName}</p>
             <h1 className="text-2xl font-bold text-white truncate">Olá, {funcionarioNome.split(' ')[0]}!</h1>
           </div>
-          <p className="text-3xl font-bold tabular-nums text-senex-light">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
+          <div className="text-right">
+            <p className="text-3xl font-bold tabular-nums text-senex-light">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
+            <p className="text-sm text-senex-light/80 capitalize">{currentTime.toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).replace('.', '')}, {formatInTimeZone(currentTime, 'America/Sao_Paulo', 'dd/MM')}</p>
+          </div>
         </header>
 
         {/* Seleção de funcionalidade */}

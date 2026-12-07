@@ -11,6 +11,8 @@ import { validateFuncionarioCode } from '@/utils/validation';
 import { guardarPasse } from '@/utils/portalSessao';
 
 interface CodigoFuncionarioInputProps {
+  /** Visual integrado ao fundo verde-escuro do portal do colaborador. */
+  integrado?: boolean;
   onFuncionarioValidado: (
     funcionarioId: string,
     nome: string,
@@ -23,7 +25,7 @@ interface CodigoFuncionarioInputProps {
   ) => void;
 }
 
-export default function CodigoFuncionarioInput({ onFuncionarioValidado }: CodigoFuncionarioInputProps) {
+export default function CodigoFuncionarioInput({ onFuncionarioValidado, integrado = false }: CodigoFuncionarioInputProps) {
   const [codigo, setCodigo] = useState('');
   const [validando, setValidando] = useState(false);
   const { latitude, longitude, error: geoError, loading: geoLoading } = useGeolocation();
@@ -116,6 +118,27 @@ export default function CodigoFuncionarioInput({ onFuncionarioValidado }: Codigo
       setValidando(false);
     }
   };
+
+  if (integrado) {
+    const slot = "h-16 w-14 sm:h-[4.5rem] sm:w-16 rounded-2xl border-2 border-senex-light/40 bg-senex-soft/60 text-3xl font-bold text-white first:rounded-l-2xl last:rounded-r-2xl first:border-l-2 data-[active=true]:border-senex-light data-[active=true]:ring-0";
+    return (
+      <div className="space-y-4">
+        <p className="text-lg text-senex-light">Digite seu código</p>
+        <div className="flex justify-center">
+          <InputOTP maxLength={4} value={codigo} onChange={setCodigo} onComplete={validarCodigo} disabled={validando || isBlocked} aria-label="Código de 4 números">
+            <InputOTPGroup className="gap-3">
+              {[0, 1, 2, 3].map(i => <InputOTPSlot key={i} index={i} className={slot} />)}
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+        <div className="min-h-6 flex items-center justify-center gap-2 text-sm text-senex-light/80" role="status">
+          {validando ? <><Loader2 className="h-4 w-4 animate-spin" /> Conferindo...</>
+            : isBlocked ? <><Shield className="h-4 w-4" /> Acesso bloqueado por alguns minutos</>
+            : <><MapPin className="h-4 w-4" /> {geoLoading ? 'Buscando localização...' : latitude && longitude ? 'Localização ok' : 'Sem localização'}</>}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
