@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CodigoFuncionarioInput from "@/components/CodigoFuncionarioInput";
 import { formatInTimeZone } from "date-fns-tz";
 import { supabase } from "@/integrations/supabase/client";
-import careLogo from "@/assets/logo-senex-care-new.png";
+import careLogo from "@/assets/marca-senex-claro.png";
 import PainelLembretes from "@/components/lembretes/PainelLembretes";
 import ValidacaoBiometricaDialog from "@/components/biometria/ValidacaoBiometricaDialog";
 import AvisosPendentesDialog from "@/components/avisos/AvisosPendentesDialog";
@@ -346,7 +346,7 @@ export default function FuncionarioAccess() {
       <>
       <div className="min-h-screen bg-senex-deep flex items-center justify-center p-4">
         <div className="w-full max-w-md text-center space-y-6">
-          <img src={careLogo} alt="SenexCare" className="w-32 h-32 mx-auto object-contain" />
+          <img src={careLogo} alt="SenexCare" className="w-56 sm:w-64 h-auto mx-auto object-contain" />
           <h1 className="text-2xl sm:text-3xl font-bold text-white break-words">{companyName}</h1>
           <p className="text-5xl font-bold tabular-nums text-senex-light">{formatInTimeZone(currentTime, 'America/Sao_Paulo', 'HH:mm')}</p>
           <p className="-mt-4 text-lg text-senex-light/90 capitalize">{currentTime.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' })}, {formatInTimeZone(currentTime, 'America/Sao_Paulo', 'dd/MM')}</p>
@@ -377,7 +377,7 @@ export default function FuncionarioAccess() {
       <div className="container mx-auto max-w-2xl">
         {/* Cabeçalho: logo do sistema, empresa, saudação curta e hora */}
         <header className="flex items-center gap-4 mb-6 pt-2">
-          <img src={careLogo} alt="SenexCare" className="w-16 h-16 object-contain flex-shrink-0" />
+          <img src={careLogo} alt="SenexCare" className="w-24 h-auto object-contain flex-shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-sm text-senex-light font-medium truncate">{companyName}</p>
             <h1 className="text-2xl font-bold text-white truncate">Olá, {funcionarioNome.split(' ')[0]}!</h1>

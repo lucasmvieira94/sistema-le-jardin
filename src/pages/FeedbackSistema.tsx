@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import careLogo from "@/assets/logo-senex-care-new.png";
+import careLogo from "@/assets/marca-senex-escuro.png";
 
 const opcoesLikert = [
   { value: "concordo_totalmente", label: "Concordo totalmente" },
@@ -145,7 +145,7 @@ export default function FeedbackSistema() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div className="flex items-center gap-3 flex-1">
-              <img src={careLogo} alt="Logo" className="w-12 h-12 object-contain" />
+              <img src={careLogo} alt="SenexCare" className="w-24 h-auto object-contain" />
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-green-800">
                   Feedback do Sistema

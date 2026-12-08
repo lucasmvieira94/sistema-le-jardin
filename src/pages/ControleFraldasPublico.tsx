@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatInTimeZone } from "date-fns-tz";
 import { supabase } from "@/integrations/supabase/client";
-import careLogo from "@/assets/logo-senex-care-new.png";
+import careLogo from "@/assets/marca-senex-escuro.png";
 import { RegistroUsoFraldaPublico } from "@/components/fraldas/RegistroUsoFraldaPublico";
 import { CadastroEstoquePublico } from "@/components/fraldas/CadastroEstoquePublico";
 import { toast } from "@/components/ui/sonner";
@@ -108,13 +108,13 @@ export default function ControleFraldasPublico() {
                 <img
                   src={companyLogo}
                   alt="Logo da empresa"
-                  className="w-32 h-32 sm:w-40 sm:h-40 object-contain flex-shrink-0"
+                  className="w-40 sm:w-52 h-auto object-contain flex-shrink-0"
                 />
               ) : (
                 <img
                   src={careLogo}
                   alt="Logo da empresa"
-                  className="w-32 h-32 sm:w-40 sm:h-40 object-contain flex-shrink-0"
+                  className="w-40 sm:w-52 h-auto object-contain flex-shrink-0"
                 />
               )}
               <div className="text-center sm:text-left">
