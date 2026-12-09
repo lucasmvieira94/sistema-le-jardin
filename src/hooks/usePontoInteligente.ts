@@ -6,7 +6,7 @@ import { registroDaJornada, sugerirPonto, type RegistroPontoDia, type EscalaPont
 /** Uma leitura compartilhada pela entrada e tela de ponto, sempre pelo cliente com passe PIN. */
 export function usePontoInteligente(funcionarioId: string | null, agora: Date, enabled = true) {
   const hoje = formatInTimeZone(agora, 'America/Sao_Paulo', 'yyyy-MM-dd');
-  const ontem = formatInTimeZone(new Date(agora.getTime() - 86400000), 'America/Sao_Paulo', 'yyyy-MM-dd');
+  const ontem = formatInTimeZone(new Date(agora.getTime() - 2 * 86400000), 'America/Sao_Paulo', 'yyyy-MM-dd');
   const query = useQuery({
     queryKey: ['ponto-inteligente', funcionarioId, hoje],
     enabled: !!funcionarioId && enabled,

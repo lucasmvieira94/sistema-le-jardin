@@ -176,3 +176,8 @@ Em **Histórico de erros**, selecionar **Resolvidos** para consultar correção,
 ## 09/12/2026 — Ponto pelo portal: "Não foi possível conferir seus registros"
 - Causa: a consulta da escala vigente (`escala_vigente_em`) não podia ser chamada pelo portal por PIN, então a tela de ponto falhava antes de qualquer marcação.
 - Correção: liberada ao portal apenas para a própria funcionária com passe válido (sem passe → erro 42501). Demais consultas do ponto conferidas com acesso do portal.
+
+## 09/12/2026 — Intervalo e saída do ponto
+- Removido o aviso de intervalo encerrado e o bloqueio de intervalo manual em escalas pré-assinaladas; o intervalo da escala só é aplicado (gatilho `adicionar_intervalo_automatico`) quando o dia não tem intervalo manual.
+- Jornada em aberto é localizada até 2 dias antes, permitindo fechar pontos que viram o dia.
+- Saída mais de 2h após o fim da escala exige justificativa (`justificativas_atraso.tipo = 'saida_tardia'`); regra em `exigeJustificativaSaida`, com teste.

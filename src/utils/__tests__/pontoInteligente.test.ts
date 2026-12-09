@@ -29,8 +29,8 @@ describe('Ponto inteligente', () => {
   it('intervalo aberto tem prioridade sobre a saída', () => {
     expect(sugerirPonto(hora('18:40'), [escala], [{ ...aberto, intervalos_pausas: [{ inicio: '18:20' }] }]).acao).toBe('pausa_fim');
   });
-  it('não oferece pausa manual no intervalo pré-assinalado', () => {
-    expect(sugerirPonto(hora('12:00'), [escala], [aberto], true).acao).toBeNull();
+  it('intervalo pré-assinalado: pausa manual disponível, sem abrir sozinha', () => {
+    expect(sugerirPonto(hora('12:00'), [escala], [aberto], true).abrirAutomaticamente).toBe(false);
     expect(sugerirPonto(hora('18:30'), [escala], [aberto], true).acao).toBe('saida');
   });
   it('não redireciona novamente depois da saída', () => {
@@ -52,5 +52,28 @@ describe('Ponto inteligente', () => {
     expect(frentesDoColaborador(['ponto','documentos'], true)).toEqual({ ponto: true, cuidados: false, supervisao: false });
     expect(frentesDoColaborador(['ponto','portal_cuidados','supervisor'], false)).toEqual({ ponto: false, cuidados: true, supervisao: true });
     expect(frentesDoColaborador(['supervisor'], true).cuidados).toBe(false);
+  });
+});
+import { exigeJustificativaSaida, minutosAposFimEscala } from '@/utils/pontoInteligente';
+describe('justificativa de saída tardia', () => {
+  const noite = { data: '2026-12-08', entrada: '19:00:00', saida: '07:00:00', deve_trabalhar: true };
+  const t = (iso: string) => new Date(`${iso}-03:00`);
+  it('não pede justificativa até 2h após o fim, mesmo virando o dia', () => {
+    expect(exigeJustificativaSaida(noite, t('2026-12-09T09:00:00'))).toBe(false);
+  });
+  it('pede justificativa com mais de 2h após o fim da escala', () => {
+    expect(minutosAposFimEscala(noite, t('2026-12-09T09:01:00'))).toBe(121);
+    expect(exigeJustificativaSaida(noite, t('2026-12-09T09:01:00'))).toBe(true);
+  });
+  it('sem escala do dia, não pede justificativa', () => {
+    expect(exigeJustificativaSaida(null, t('2026-12-09T23:00:00'))).toBe(false);
+  });
+});
+
+describe('intervalo pré-assinalado', () => {
+  it('permite iniciar intervalo manual mesmo com intervalo na escala', () => {
+    const esc = { data: '2026-12-08', entrada: '07:00:00', saida: '19:00:00', deve_trabalhar: true };
+    const r = { data: '2026-12-08', entrada: '07:00:00', saida: null };
+    expect(sugerirPonto(new Date('2026-12-08T12:00:00-03:00'), [esc], [r], true).acao).toBe('pausa_inicio');
   });
 });

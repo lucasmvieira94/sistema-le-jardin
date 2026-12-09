@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { pausasDoRegistro, registroDaJornada, type RegistroPontoDia } from '@/utils/pontoInteligente';
+import { exigeJustificativaSaida, minutosAposFimEscala, pausasDoRegistro, registroDaJornada, type RegistroPontoDia } from '@/utils/pontoInteligente';
 import type { usePontoInteligente } from '@/hooks/usePontoInteligente';
 import { Button } from '@/components/ui/button';
 import { LogIn, LogOut, PauseCircle, PlayCircle, Loader2, Check, MapPinOff, Coffee, AlertTriangle } from 'lucide-react';
@@ -97,11 +97,9 @@ export default function BotoesRegistroPonto({
   const [tipoPendente, setTipoPendente] = useState<TipoRegistro | null>(null);
   const [temBiometriaCadastrada, setTemBiometriaCadastrada] = useState<boolean | null>(null);
   const [descriptorBiometria, setDescriptorBiometria] = useState<number[] | null>(null);
-  const intervaloPreAssinalado = contexto.data?.preAssinalado ?? false;
   const [intervaloPadrao, setIntervaloPadrao] = useState(60);
   const intervaloMinutos = contexto.data?.intervaloMinutos || intervaloPadrao;
   const [tickAgora, setTickAgora] = useState<Date>(new Date());
-  const avisoFimRef = React.useRef(false);
   const [confirmSaidaAberto, setConfirmSaidaAberto] = useState(false);
   const horarioEntradaEscala = contexto.sugestao?.escala?.entrada ?? null;
   /** Se o dia de hoje está previsto na escala do funcionário (null = ainda carregando/sem escala). */
@@ -115,6 +113,7 @@ export default function BotoesRegistroPonto({
     minutosAtraso: number;
     horarioPrevisto: string;
     horarioRegistrado: string;
+    tipo: 'atraso_entrada' | 'saida_tardia';
   } | null>(null);
   const [salvandoJustificativa, setSalvandoJustificativa] = useState(false);
   const { logEvent } = useAuditLog();
@@ -146,6 +145,7 @@ export default function BotoesRegistroPonto({
         horario_registrado: justificativaInfo.horarioRegistrado,
         minutos_atraso: justificativaInfo.minutosAtraso,
         justificativa: justificativaTexto.trim(),
+        tipo: justificativaInfo.tipo,
         status: 'pendente',
       });
       if (error) throw error;
@@ -153,6 +153,7 @@ export default function BotoesRegistroPonto({
       setJustificativaAberta(false);
       setJustificativaInfo(null);
       setJustificativaTexto('');
+      if (justificativaInfo.tipo === 'saida_tardia') navigate('/funcionario-access');
     } catch (e: any) {
       toast({ variant: 'destructive', title: 'Erro', description: e.message });
     } finally {
@@ -237,31 +238,6 @@ export default function BotoesRegistroPonto({
     return () => clearInterval(timer);
   }, [status.pausaAberta]);
 
-  // Notifica o funcionário quando o tempo de intervalo se esgota
-  useEffect(() => {
-    if (!status.pausaAberta) {
-      avisoFimRef.current = false;
-      return;
-    }
-    const consumidos =
-      segundosPausasFinalizadas(status.pausas) +
-      segundosPausaEmAndamento(status.pausas, tickAgora);
-    const restante = intervaloMinutos * 60 - consumidos;
-    if (restante <= 0 && !avisoFimRef.current) {
-      avisoFimRef.current = true;
-      toast({
-        variant: 'destructive',
-        title: 'Intervalo encerrado',
-        description:
-          'O tempo de intervalo acabou. Finalize o intervalo — os minutos excedentes serão descontados.',
-        duration: 10000,
-      });
-      try {
-        navigator.vibrate?.([300, 150, 300]);
-      } catch { /* ignora */ }
-    }
-  }, [tickAgora, status.pausaAberta, status.pausas, intervaloMinutos]);
-
   // Verifica se o funcionário tem biometria cadastrada + carrega flag intervalo pré-assinalado da escala
   useEffect(() => {
     if (!funcionarioId) return;
@@ -318,16 +294,6 @@ export default function BotoesRegistroPonto({
    * após o callback de validação facial bem-sucedida.
    */
   const executarRegistro = async (tipo: TipoRegistro) => {
-    // Escalas com intervalo pré-assinalado não permitem registro manual de intervalo
-    if (intervaloPreAssinalado && (tipo === 'pausa_inicio' || tipo === 'pausa_fim')) {
-      toast({
-        variant: 'destructive',
-        title: 'Intervalo pré-assinalado',
-        description:
-          'Sua escala já possui o intervalo pré-assinalado e ele é descontado automaticamente. Por isso não há registro manual de início/fim de intervalo.',
-      });
-      return;
-    }
     // Validação de geofence antes de qualquer ação
     const validacao = validarGeofence(geofenceConfig, latitude, longitude);
     if (!validacao.permitido) {
@@ -365,7 +331,7 @@ export default function BotoesRegistroPonto({
           .from('registros_ponto')
           .select('*')
           .eq('funcionario_id', funcionarioId)
-          .gte('data', formatInTimeZone(new Date(agora.getTime() - 86400000), 'America/Sao_Paulo', 'yyyy-MM-dd'))
+          .gte('data', formatInTimeZone(new Date(agora.getTime() - 2 * 86400000), 'America/Sao_Paulo', 'yyyy-MM-dd'))
           .lte('data', data);
         registroExistente = registroDaJornada((registros ?? []) as RegistroPontoDia[], data);
         errorBusca = error;
@@ -416,10 +382,9 @@ export default function BotoesRegistroPonto({
         case 'saida': {
           updateData.saida = horario;
           const pausasAtuais = pausasDoRegistro(registroExistente as RegistroPontoDia | null);
-          // Não inferir intervalo automático quando: escala pré-assinalada,
-          // ou já houve pausas registradas, ou intervalo_inicio já preenchido.
+          // O intervalo da escala só vale como padrão quando nenhum intervalo
+          // foi registrado manualmente no dia (a RPC devolve vazio se a escala não é pré-assinalada).
           if (
-            !intervaloPreAssinalado &&
             pausasAtuais.length === 0 &&
             registroExistente?.entrada &&
             !registroExistente.intervalo_inicio
@@ -485,7 +450,23 @@ export default function BotoesRegistroPonto({
         horario: horario.slice(0, 5)
       });
       setAlertaEhPausa(tipo === 'pausa_inicio' || tipo === 'pausa_fim');
-      setAlertaAberto(true);
+      // Saída mais de 2h após o fim da escala: justificativa obrigatória antes de sair da tela.
+      const escalaJornada = contexto.sugestao?.escala ?? null;
+      const saidaTardia = tipo === 'saida' && exigeJustificativaSaida(escalaJornada, agora);
+      if (saidaTardia) {
+        setJustificativaInfo({
+          registroId: registroExistente?.id ?? null,
+          data: dataReferencia,
+          minutosAtraso: minutosAposFimEscala(escalaJornada, agora),
+          horarioPrevisto: escalaJornada?.saida ?? '00:00:00',
+          horarioRegistrado: horario,
+          tipo: 'saida_tardia',
+        });
+        setJustificativaTexto('');
+        setJustificativaAberta(true);
+      } else {
+        setAlertaAberto(true);
+      }
 
       await carregarStatus();
       onRegistroRealizado();
@@ -509,6 +490,7 @@ export default function BotoesRegistroPonto({
             minutosAtraso: atrasoMin,
             horarioPrevisto: horarioEntradaEscala,
             horarioRegistrado: horario,
+            tipo: 'atraso_entrada',
           });
           setJustificativaTexto('');
           setTimeout(() => setJustificativaAberta(true), 300);
@@ -577,7 +559,7 @@ export default function BotoesRegistroPonto({
 
   const proximoPrincipal = getProximoRegistroPrincipal();
   const mostrarIntervalos =
-    status.temEntrada && !status.temSaida && !intervaloPreAssinalado;
+    status.temEntrada && !status.temSaida;
   const totalPausas = calcularTotalPausas(status.pausas);
   const segundosConsumidos =
     segundosPausasFinalizadas(status.pausas) +
@@ -821,34 +803,6 @@ export default function BotoesRegistroPonto({
         </div>
       )}
 
-      {/* Aviso quando o intervalo é pré-assinalado */}
-      {status.temEntrada && !status.temSaida && intervaloPreAssinalado && (
-        <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm text-primary space-y-2">
-          <div className="flex items-center gap-2">
-            <Coffee className="w-5 h-5 shrink-0" />
-            <p className="font-semibold">
-              Seu intervalo já é considerado automaticamente
-            </p>
-          </div>
-          <p className="text-[13px] leading-snug text-primary/90">
-            A sua escala foi cadastrada com o intervalo <b>pré-assinalado</b> de{' '}
-            <b>{intervaloMinutos} min</b>. Isso significa que o descanso já está
-            previsto e é <b>descontado automaticamente</b> da sua jornada, conforme
-            o art. 74, §2º da CLT.
-          </p>
-          <p className="text-[13px] leading-snug text-primary/90">
-            Por isso os botões de <b>iniciar</b> e <b>finalizar intervalo</b> não
-            aparecem para você: registrá-lo manualmente causaria desconto em
-            duplicidade nas horas trabalhadas. Basta registrar a{' '}
-            <b>entrada</b> e a <b>saída</b>.
-          </p>
-          <p className="text-[12px] text-muted-foreground">
-            Se você não conseguir usufruir do intervalo, comunique a administração
-            para o ajuste manual da folha de ponto.
-          </p>
-        </div>
-      )}
-
       {/* Alerta de Confirmação */}
       <AlertDialog open={alertaAberto} onOpenChange={setAlertaAberto}>
         <AlertDialogContent className="max-w-sm mx-auto">
@@ -927,16 +881,22 @@ export default function BotoesRegistroPonto({
         open={justificativaAberta}
         onOpenChange={(o) => {
           // Não permite fechar sem enviar
-          if (!salvandoJustificativa) setJustificativaAberta(o);
+          if (!salvandoJustificativa && justificativaInfo?.tipo !== 'saida_tardia') setJustificativaAberta(o);
         }}
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-amber-700">
-              <AlertTriangle className="w-5 h-5" /> Justificativa de atraso
+              <AlertTriangle className="w-5 h-5" /> {justificativaInfo?.tipo === 'saida_tardia' ? 'Justificativa de saída' : 'Justificativa de atraso'}
             </DialogTitle>
             <DialogDescription>
-              {justificativaInfo && (
+              {justificativaInfo?.tipo === 'saida_tardia' ? (
+                <>
+                  Sua saída foi registrada às <b>{justificativaInfo.horarioRegistrado.slice(0, 5)}</b>,{' '}
+                  <b>{justificativaInfo.minutosAtraso} min</b> após o fim da escala
+                  (<b>{justificativaInfo.horarioPrevisto.slice(0, 5)}</b>). Conte o motivo para o gestor analisar.
+                </>
+              ) : justificativaInfo && (
                 <>
                   Você registrou entrada às{' '}
                   <b>{justificativaInfo.horarioRegistrado.slice(0, 5)}</b>, com{' '}

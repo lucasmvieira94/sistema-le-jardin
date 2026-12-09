@@ -36,6 +36,20 @@ export function horariosDaJornada(escala: EscalaPontoDia | null | undefined) {
   return { inicio, fim };
 }
 
+/** Saídas acima deste limite após o fim da escala exigem justificativa. */
+export const LIMITE_SAIDA_SEM_JUSTIFICATIVA_MIN = 120;
+
+/** Minutos da saída após o fim previsto da escala (considera jornada que vira o dia). */
+export function minutosAposFimEscala(escala: EscalaPontoDia | null | undefined, saida: Date): number {
+  const h = horariosDaJornada(escala);
+  if (!h) return 0;
+  return Math.max(0, Math.floor((saida.getTime() - h.fim) / 60000));
+}
+
+export function exigeJustificativaSaida(escala: EscalaPontoDia | null | undefined, saida: Date) {
+  return minutosAposFimEscala(escala, saida) > LIMITE_SAIDA_SEM_JUSTIFICATIVA_MIN;
+}
+
 /** Sugestão apenas: não autoriza, grava ou altera a tolerância de atraso. */
 export function sugerirPonto(agora: Date, escalas: EscalaPontoDia[], registros: RegistroPontoDia[], preAssinalado = false) {
   const hoje = formatInTimeZone(agora, 'America/Sao_Paulo', 'yyyy-MM-dd');
@@ -53,9 +67,13 @@ export function sugerirPonto(agora: Date, escalas: EscalaPontoDia[], registros: 
       acao = 'pausa_fim'; abrirAutomaticamente = true; motivo = 'Você está no intervalo. Ao voltar, registre seu retorno.';
     } else if (horarios && tempo >= horarios.fim - margem) {
       acao = 'saida'; abrirAutomaticamente = true; motivo = 'Está próximo do fim do expediente. Registre a saída quando terminar.';
-    } else if (!preAssinalado) {
-      acao = 'pausa_inicio'; abrirAutomaticamente = true; motivo = 'Sua entrada já foi registrada. Se for descansar, inicie o intervalo.';
-    } else motivo = 'Você está trabalhando. Seu intervalo já é considerado automaticamente.';
+    } else {
+      // O intervalo da escala é só o padrão: o registro manual sempre é permitido.
+      acao = 'pausa_inicio'; abrirAutomaticamente = !preAssinalado;
+      motivo = preAssinalado && !pausasDoRegistro(registro).length
+        ? 'Você está trabalhando. Se não registrar intervalo hoje, vale o intervalo da sua escala.'
+        : 'Sua entrada já foi registrada. Se for descansar, inicie o intervalo.';
+    }
   } else if (horarios && tempo >= horarios.inicio - margem && tempo < horarios.fim) {
     acao = 'entrada'; abrirAutomaticamente = true; motivo = 'Hoje é dia de trabalho. Registre a entrada ao começar.';
   } else if (escala && !escala.deve_trabalhar) motivo = 'Hoje não há trabalho previsto na sua escala.';

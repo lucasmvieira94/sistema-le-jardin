@@ -4489,6 +4489,7 @@ export type Database = {
           resposta_gestor: string | null
           status: string
           tenant_id: string
+          tipo: string
           updated_at: string
         }
         ComputedFields: never
@@ -4507,6 +4508,7 @@ export type Database = {
           resposta_gestor?: string | null
           status?: string
           tenant_id: string
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -4524,6 +4526,7 @@ export type Database = {
           resposta_gestor?: string | null
           status?: string
           tenant_id?: string
+          tipo?: string
           updated_at?: string
         }
         Relationships: [
