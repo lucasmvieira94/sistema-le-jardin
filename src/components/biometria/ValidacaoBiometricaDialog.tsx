@@ -5,6 +5,8 @@ import { AlertTriangle, Check, Loader2, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { BIOMETRIA_THRESHOLD, distanciaEuclidiana, extrairDescriptor } from '@/lib/faceApi';
 import CameraFacial from './CameraFacial';
+import { carregarIdentificacaoPortal } from '@/utils/portalIdentificacao';
+import { temPasseValido } from '@/utils/portalSessao';
 
 interface ValidacaoBiometricaDialogProps {
   open: boolean;
@@ -39,7 +41,7 @@ export default function ValidacaoBiometricaDialog({
 }: ValidacaoBiometricaDialogProps) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [descriptorSalvo, setDescriptorSalvo] = useState<number[] | null>(null);
-  const [status, setStatus] = useState<'carregando' | 'analisando' | 'sucesso' | 'falha' | 'sem_cadastro'>('carregando');
+  const [status, setStatus] = useState<'carregando' | 'analisando' | 'sucesso' | 'falha' | 'sem_cadastro' | 'erro_consulta'>('carregando');
   const [tentativas, setTentativas] = useState(0);
   const [ultimaDistancia, setUltimaDistancia] = useState<number | null>(null);
   const intervalRef = useRef<number | null>(null);
@@ -47,25 +49,41 @@ export default function ValidacaoBiometricaDialog({
   // Carrega o descriptor salvo do funcionário
   useEffect(() => {
     if (!open) return;
+    let cancelado = false;
+    setTentativas(0);
+    setUltimaDistancia(null);
+    setDescriptorSalvo(null);
+    setStatus('carregando');
     if (descriptorInicial?.length) {
       setDescriptorSalvo(descriptorInicial);
       setStatus('analisando');
       return;
     }
     (async () => {
-      const { data, error } = await supabase
-        .from('funcionarios')
-        .select('biometria_facial')
-        .eq('id', funcionarioId)
-        .single();
-
-      if (error || !data?.biometria_facial) {
-        setStatus('sem_cadastro');
-        return;
+      try {
+        // Portal PIN usa a RPC própria; telas autenticadas preservam suas políticas existentes.
+        let biometriaFacial: number[] | null;
+        if (temPasseValido()) {
+          biometriaFacial = (await carregarIdentificacaoPortal(funcionarioId)).biometriaFacial;
+        } else {
+          const { data, error } = await supabase.from('funcionarios')
+            .select('biometria_facial').eq('id', funcionarioId).single();
+          if (error) throw error;
+          biometriaFacial = Array.isArray(data?.biometria_facial)
+            ? data.biometria_facial as number[] : null;
+        }
+        if (cancelado) return;
+        if (!biometriaFacial) {
+          setStatus('sem_cadastro');
+          return;
+        }
+        setDescriptorSalvo(biometriaFacial);
+        setStatus('analisando');
+      } catch {
+        if (!cancelado) setStatus('erro_consulta');
       }
-      setDescriptorSalvo(data.biometria_facial as unknown as number[]);
-      setStatus('analisando');
     })();
+    return () => { cancelado = true; };
   }, [open, funcionarioId, descriptorInicial]);
 
   const registrarLog = async (sucesso: boolean, distancia: number | null) => {
@@ -152,11 +170,13 @@ export default function ValidacaoBiometricaDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {status === 'sem_cadastro' ? (
+        {status === 'sem_cadastro' || status === 'erro_consulta' ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-6 text-center dark:border-amber-900 dark:bg-amber-950">
             <AlertTriangle className="h-10 w-10 text-amber-600" />
             <p className="text-sm">
-              Este funcionário ainda não possui biometria cadastrada. Procure o administrador para realizar o cadastro.
+              {status === 'erro_consulta'
+                ? 'Não foi possível conferir sua identificação. Volte ao Meu acesso e digite seu código novamente. Nenhuma marcação foi feita.'
+                : 'Este funcionário ainda não possui biometria cadastrada. Procure o administrador para realizar o cadastro.'}
             </p>
           </div>
         ) : (

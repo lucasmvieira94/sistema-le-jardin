@@ -1,5 +1,12 @@
 # Histórico de correções e prevenção
 
+## 09/12/2026 — Ponto no novo portal: identificação e quarto dígito do PIN
+- Causa confirmada: o ponto consultava `funcionarios` diretamente por anon, mas o cadastro não possui política anon. A consulta vazia bloqueava todos os botões; a validação facial repetia essa leitura e confundia acesso negado com ausência de cadastro.
+- Correção: RPC `portal_identificacao_funcionario` exige passe válido, identidade igual ao funcionário solicitado e vínculo ativo; retorna somente biometria, exigência facial e instituição. Ponto e diálogo facial usam o helper tipado; cadastro completo continua protegido. A câmera distingue falha de consulta de ausência de biometria e reinicia tentativas a cada abertura.
+- PIN: `onComplete` usa o valor completo recebido do campo, não o estado anterior ao quarto dígito. Removidos logs que expunham PIN e resposta da sessão.
+- Evidências: 331 testes aprovados (21 direcionados), incluindo execução da migração real em PGlite (anon sem acesso à tabela consegue consultar apenas a própria identidade; sem passe, outra identidade e desligado são recusados). Servidor real retornou 401/42501 sem passe. Navegador em celular confirmou PIN completo, entrada, início de intervalo, retorno, saída e releitura, com dados fictícios e cadastro deliberadamente bloqueado; sem exceções. Compilação OK. Telas sem passe PIN preservam consulta sujeita às políticas autenticadas existentes.
+- Limites: Supabase externo não permite emitir sessão de teste pela ferramenta de acesso; ponto, localização e captura facial de funcionárias reais não foram testados nem alterados. Monitor não retornou erros de ponto/funcionário; nenhum registro foi encerrado sem evidência. Avisos de execução SECURITY DEFINER desta RPC são intencionais para o PIN e mantêm verificação de identidade no servidor; não abrir RLS para silenciá-los. Há 308 avisos anteriores fora do escopo.
+
 ## 03/12/2026 — Fonte sem serifa em todos os documentos jurídicos
 - Contratos, contratos temporários, distratos, aditivos, advertências, manifestos e vias finais assinadas passaram a usar Helvetica no jsPDF e Arial/Helvetica no HTML, sem exceção por tipo jurídico. O padrão foi centralizado em `FONTE_DOCUMENTO`/`FONTE_DOCUMENTO_HTML` e registrado em `docs/padrao-documentos.md`.
 - Conteúdo, cláusulas, tabelas, certificação, QR, hash, assinaturas e fluxos de impressão/download não foram alterados. Documentos já emitidos e vias finais já persistidas foram preservados.

@@ -7424,6 +7424,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      portal_identificacao_funcionario: {
+        Args: { p_funcionario_id: string }
+        Returns: Json
+      }
       portal_iniciar_sessao: {
         Args: { p_codigo: string }
         Returns: {

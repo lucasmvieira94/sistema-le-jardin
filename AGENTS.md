@@ -50,3 +50,4 @@
 
 - Smart punch-in suggestions use `pontoInteligente.ts` and `usePontoInteligente` with the effective-date schedule RPC; they never write punches or change payroll tolerance, so navigation and attendance calculations stay separate.
 - The employee entry routes only after a fresh PIN/biometric callback, while punch reads and writes share open-shift selection; returning to the menu cannot create redirect loops or overwrite an overnight shift.
+- PIN portal identity/face reads use `portal_identificacao_funcionario` through `portalIdentificacao.ts`, scoped server-side to the active pass owner; never restore anonymous access to employee records to unblock punch-in.

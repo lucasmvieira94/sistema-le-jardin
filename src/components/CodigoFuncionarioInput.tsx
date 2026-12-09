@@ -31,16 +31,10 @@ export default function CodigoFuncionarioInput({ onFuncionarioValidado, integrad
   const { latitude, longitude, error: geoError, loading: geoLoading } = useGeolocation();
   const { checkRateLimit, isBlocked } = useRateLimit();
 
-  const validarCodigo = async () => {
-    console.log('🔍 Iniciando validação do código:', codigo);
-    console.log('🌐 Environment check:', {
-      hostname: window.location.hostname,
-      protocol: window.location.protocol,
-      userAgent: navigator.userAgent.substring(0, 50) + '...'
-    });
-
-    if (!validateFuncionarioCode(codigo)) {
-      console.log('❌ Código inválido:', codigo);
+  const validarCodigo = async (codigoCompleto = codigo) => {
+    // onComplete fornece o quarto dígito antes de o estado React ser atualizado.
+    if (validando || isBlocked) return;
+    if (!validateFuncionarioCode(codigoCompleto)) {
       toast({
         variant: "destructive",
         title: "Código inválido",
@@ -50,16 +44,16 @@ export default function CodigoFuncionarioInput({ onFuncionarioValidado, integrad
     }
 
     // Check rate limiting
-    console.log('🛡️ Verificando rate limit...');
+    setValidando(true);
     try {
-      const allowed = await checkRateLimit(codigo);
-      console.log('🛡️ Rate limit resultado:', allowed);
+      const allowed = await checkRateLimit(codigoCompleto);
       if (!allowed) {
         toast({
           variant: "destructive",
           title: "Muitas tentativas",
           description: "Você foi temporariamente bloqueado devido a muitas tentativas. Tente novamente em 1 hora."
         });
+        setValidando(false);
         return;
       }
     } catch (rateLimitError) {
@@ -70,12 +64,9 @@ export default function CodigoFuncionarioInput({ onFuncionarioValidado, integrad
     setValidando(true);
 
     try {
-      console.log('🔍 Validando funcionário usando função segura...');
       // Valida o PIN e recebe do servidor o passe temporário do portal
       const { data: validacao, error } = await (supabase.rpc as any)(
-        "portal_iniciar_sessao", { p_codigo: codigo });
-
-      console.log('📋 Resultado da validação:', { validacao, error });
+        "portal_iniciar_sessao", { p_codigo: codigoCompleto });
 
       if (error) {
         console.error('❌ Erro do Supabase:', error);
@@ -88,7 +79,6 @@ export default function CodigoFuncionarioInput({ onFuncionarioValidado, integrad
       }
 
       if (!validacao || validacao.length === 0 || !validacao[0].valid) {
-        console.log('❌ Código não encontrado ou funcionário inativo');
         toast({
           variant: "destructive",
           title: "Código não encontrado",
@@ -166,7 +156,7 @@ export default function CodigoFuncionarioInput({ onFuncionarioValidado, integrad
       </div>
 
       <Button
-        onClick={validarCodigo}
+        onClick={() => validarCodigo()}
         disabled={codigo.length !== 4 || validando || isBlocked}
         className="w-full"
         variant="secondary"

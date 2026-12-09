@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuditLog } from '@/hooks/useAuditLog';
+import { carregarIdentificacaoPortal } from '@/utils/portalIdentificacao';
 import { formatInTimeZone } from 'date-fns-tz';
 import { validarGeofence, type GeofenceConfig } from '@/utils/geofence';
 import ValidacaoBiometricaDialog from '@/components/biometria/ValidacaoBiometricaDialog';
@@ -95,6 +96,7 @@ export default function BotoesRegistroPonto({
   const [biometriaOpen, setBiometriaOpen] = useState(false);
   const [tipoPendente, setTipoPendente] = useState<TipoRegistro | null>(null);
   const [temBiometriaCadastrada, setTemBiometriaCadastrada] = useState<boolean | null>(null);
+  const [descriptorBiometria, setDescriptorBiometria] = useState<number[] | null>(null);
   const intervaloPreAssinalado = contexto.data?.preAssinalado ?? false;
   const [intervaloPadrao, setIntervaloPadrao] = useState(60);
   const intervaloMinutos = contexto.data?.intervaloMinutos || intervaloPadrao;
@@ -263,23 +265,27 @@ export default function BotoesRegistroPonto({
   // Verifica se o funcionário tem biometria cadastrada + carrega flag intervalo pré-assinalado da escala
   useEffect(() => {
     if (!funcionarioId) return;
+    let cancelado = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('funcionarios')
-        .select('biometria_facial, tenant_id, exigir_biometria')
-        .eq('id', funcionarioId)
-        .single();
-      if (error || !data) { setConfiguracaoErro(true); return; }
-      setTemBiometriaCadastrada(!!(data as any)?.biometria_facial && ((data as any)?.exigir_biometria ?? true));
-      setTenantId((data as any)?.tenant_id ?? null);
-      // Padrão da empresa usado quando a escala não define duração própria
-      const { data: cfg } = await supabase
-        .from('configuracoes_empresa')
-        .select('intervalo_minimo_minutos')
-        .maybeSingle();
-      const padraoEmpresa = Number((cfg as any)?.intervalo_minimo_minutos) || 60;
-      setIntervaloPadrao(padraoEmpresa);
+      try {
+        const identidade = await carregarIdentificacaoPortal(funcionarioId);
+        if (cancelado) return;
+        setDescriptorBiometria(identidade.biometriaFacial);
+        setTemBiometriaCadastrada(!!identidade.biometriaFacial && identidade.exigirBiometria);
+        setTenantId(identidade.tenantId);
+        const { data: cfg, error } = await supabase
+          .from('configuracoes_empresa')
+          .select('intervalo_minimo_minutos')
+          .eq('tenant_id', identidade.tenantId ?? '')
+          .maybeSingle();
+        if (error) throw error;
+        if (!cancelado) setIntervaloPadrao(Number(cfg?.intervalo_minimo_minutos) || 60);
+      } catch (error) {
+        console.error('Erro ao conferir identificação do ponto:', error);
+        if (!cancelado) setConfiguracaoErro(true);
+      }
     })();
+    return () => { cancelado = true; };
   }, [funcionarioId]);
 
   // Carrega a configuração de geofence
@@ -904,6 +910,7 @@ export default function BotoesRegistroPonto({
         onOpenChange={setBiometriaOpen}
         funcionarioId={funcionarioId}
         funcionarioNome={funcionarioNome}
+        descriptorInicial={descriptorBiometria}
         contexto="registro_ponto"
         onValidado={() => {
           if (tipoPendente) {

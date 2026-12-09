@@ -46,7 +46,7 @@ export default function RegistroPonto() {
     sessionStorage.removeItem('funcionario_session');
     navigate('/funcionario-access', { replace: true });
   };
-  if (!idValido) return null;
+  if (!idValido || !funcionarioId) return null;
 
   return (
     <div className="min-h-screen bg-muted/40 text-foreground">
@@ -66,7 +66,7 @@ export default function RegistroPonto() {
           <p className="text-5xl sm:text-6xl font-bold tabular-nums tracking-tight text-primary">{formatInTimeZone(agora, 'America/Sao_Paulo', 'HH:mm:ss')}</p>
         </section>
         <section className="rounded-2xl bg-background border shadow-sm p-5 sm:p-6" aria-label="Registrar uma marcação">
-          <BotoesRegistroPonto funcionarioId={funcionarioId!} funcionarioNome={funcionarioNome} latitude={latitude} longitude={longitude} contexto={contexto} onRegistroRealizado={() => { void contexto.refetch(); }} />
+          <BotoesRegistroPonto funcionarioId={funcionarioId} funcionarioNome={funcionarioNome} latitude={latitude} longitude={longitude} contexto={contexto} onRegistroRealizado={() => { void contexto.refetch(); }} />
         </section>
         {registros.length > 0 && (
           <section className="bg-background rounded-2xl border p-5" aria-label="Marcações registradas">
