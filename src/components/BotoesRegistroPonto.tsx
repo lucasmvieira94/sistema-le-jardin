@@ -582,7 +582,6 @@ export default function BotoesRegistroPonto({
         <p className="font-semibold text-lg">{status.temSaida ? 'Expediente encerrado' : status.pausaAberta ? 'Você está no intervalo' : status.temEntrada ? 'Você está trabalhando' : 'Pronto para começar?'}</p>
         <p className="text-muted-foreground text-base">{contexto.sugestao?.motivo}</p>
         {contexto.sugestao?.escala?.entrada && <p className="text-sm text-muted-foreground">Horário previsto: {contexto.sugestao.escala.entrada.slice(0,5)} às {contexto.sugestao.escala.saida?.slice(0,5)} · {formatInTimeZone(new Date(`${contexto.sugestao.escala.data}T12:00:00-03:00`), 'America/Sao_Paulo', 'dd/MM/yyyy')}</p>}
-        <p className="text-sm">Toque no botão e siga a confirmação. Nada é registrado automaticamente.</p>
       </div>
       {/* Indicador de geofence */}
       {geofenceAtiva && (
