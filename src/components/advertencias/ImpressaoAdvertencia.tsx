@@ -4,7 +4,8 @@ import { formatarDataExtenso, formatarDataHora, formatarData, hojeExtenso } from
 import { Button } from "@/components/ui/button";
 import { Printer, X, ShieldCheck, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useDocumentoAutenticidade, rodapeAutenticidadeHTML, type DocumentoAutenticidade } from "@/hooks/useDocumentoAutenticidade";
+import { useDocumentoAutenticidade, type DocumentoAutenticidade } from "@/hooks/useDocumentoAutenticidade";
+import { rodapeDocumentoHTML } from "@/utils/rodapeDocumento";
 import { FONTE_DOCUMENTO_HTML } from "@/utils/padraoDocumentoPDF";
 
 const TIPO_LABELS: Record<string, string> = {
@@ -104,6 +105,13 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
     return () => { cancelled = true; };
   }, [advertencia.id]);
 
+  // Rodapé único: as assinaturas feitas em Meus Documentos entram no mesmo espaço SXCare, junto do QR Code.
+  const recusas = assinaturas.filter((a) => a.status !== "assinado");
+  const rodapeHtml = auth ? rodapeDocumentoHTML(auth, assinaturas.filter((a) => a.status === "assinado" && a.assinado_em).map((a) => ({
+    nome: a.nome, papel: a.tipo_documento === "advertencia_testemunha" ? "Testemunha" : "Colaborador(a)",
+    assinadoEm: a.assinado_em, local: empresa?.cidade ?? null,
+  }))) : "";
+
   const handlePrint = () => {
     if (!auth) return;
     const content = printRef.current;
@@ -148,7 +156,7 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
       </head>
       <body>
         ${content.innerHTML}
-        ${auth ? rodapeAutenticidadeHTML(auth) : ""}
+        ${rodapeHtml}
       </body>
       </html>
     `);
@@ -261,18 +269,18 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
             <p>{empresa?.cidade || "_________________"}, {hoje}</p>
           </div>
 
-          {/* Assinaturas eletrônicas (biometria facial em Meus Documentos) */}
-          <div className="legal-text">
-            <p><strong>ASSINATURAS ELETRÔNICAS</strong></p>
-            {assinaturas.length === 0 ? (
-              <p>Aguardando assinatura eletrônica do(a) colaborador(a) em Meus Documentos (SenexCare).</p>
-            ) : assinaturas.map((a) => (
-              <p key={a.funcionario_id + a.tipo_documento}>
-                {a.tipo_documento === "advertencia_testemunha" ? "Testemunha" : "Colaborador(a)"}: <strong>{a.nome}</strong> —{" "}
-                {a.status === "assinado" ? `assinado com biometria facial em ${formatarDataHora(a.assinado_em)}` : `recusou em ${formatarDataHora(a.assinado_em)}${a.motivo_recusa ? ` (motivo: ${a.motivo_recusa})` : ""}`}
-              </p>
-            ))}
-          </div>
+          {/* Recusas ficam no corpo; as assinaturas feitas aparecem no rodapé único */}
+          {recusas.length > 0 && (
+            <div className="legal-text">
+              <p><strong>RECUSA DE ASSINATURA</strong></p>
+              {recusas.map((a) => (
+                <p key={a.funcionario_id + a.tipo_documento}>
+                  {a.tipo_documento === "advertencia_testemunha" ? "Testemunha" : "Colaborador(a)"}: <strong>{a.nome}</strong> —{" "}
+                  recusou em {formatarDataHora(a.assinado_em)}{a.motivo_recusa ? ` (motivo: ${a.motivo_recusa})` : ""}
+                </p>
+              ))}
+            </div>
+          )}
 
           {/* Hash de verificação */}
           <div className="hash-box">
@@ -282,6 +290,7 @@ export default function ImpressaoAdvertencia({ advertencia, onClose }: Impressao
             <p>Este código garante a integridade e autenticidade do documento conforme LGPD (Lei 13.709/2018) e Marco Civil da Internet (Lei 12.965/2014).</p>
           </div>
         </div>
+        {rodapeHtml && <div dangerouslySetInnerHTML={{ __html: rodapeHtml }} />}
       </div>
     </div>
   );

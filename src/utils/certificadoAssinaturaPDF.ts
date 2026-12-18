@@ -101,17 +101,14 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
   );
   doc.text(nota, M, y);
 
-  const assinado = signatarios.find((s) => s.status === 'assinado' && s.assinado_em);
-  if (assinado?.assinado_em) {
+  // Um único rodapé com todas as assinaturas já feitas (nunca um bloco por signatário).
+  const assinados = signatarios.filter((s) => s.status === 'assinado' && s.assinado_em);
+  if (assinados.length) {
     const autenticidade = await obterAutenticidadeAssinatura({ origem: 'envelope', referencia_id: envelope.id, hash: envelope.hash_documento });
     const urlVerificacao = autenticidade.url_verificacao;
-    const qrDataUrl = await QRCode.toDataURL(urlVerificacao, {
-      width: 180,
-      margin: 1,
-      errorCorrectionLevel: 'M',
-    });
+    const qrDataUrl = await QRCode.toDataURL(urlVerificacao, { width: 180, margin: 1, errorCorrectionLevel: 'M' });
+    const rodapeAss = assinados.map((s) => ({ nome: s.nome, papel: s.papel, cpf: s.cpf, assinadoEm: s.assinado_em as string }));
     // Só vira a página se o texto já escrito invadir o espaço real do rodapé.
-    const rodapeAss = { nome: assinado.nome, papel: assinado.papel, metodo: METODO_LABEL[assinado.metodo] ?? assinado.metodo, assinadoEm: assinado.assinado_em };
     if (y > 297 - alturaRodapePDF(doc, rodapeAss, M) - 4) doc.addPage();
     await carregarLogoRodape();
     renderRodapeDocumentoPDF(doc, {
@@ -119,12 +116,7 @@ export async function gerarCertificadoAssinaturas(envelope: Envelope) {
       hash: normalizarHashDocumento(envelope.hash_documento),
       urlVerificacao,
       qrDataUrl,
-    }, M, {
-      nome: assinado.nome,
-      papel: assinado.papel,
-      metodo: METODO_LABEL[assinado.metodo] ?? assinado.metodo,
-      assinadoEm: assinado.assinado_em,
-    });
+    }, M, rodapeAss);
   } else throw new Error('Não é possível emitir certificado sem assinatura registrada.');
 
   doc.save(`manifesto-assinaturas-${envelope.id.slice(0, 8)}.pdf`);

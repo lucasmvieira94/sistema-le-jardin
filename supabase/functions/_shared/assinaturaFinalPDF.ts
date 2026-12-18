@@ -66,6 +66,8 @@ export async function renderizarViaAssinada(env: any, lista: any[], codigo: stri
     if (node.nodeType === 3) { buffer += node.textContent; return; }
     const tag = node.tagName;
     if (['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(tag)) return;
+    // Rodapé emitido antes da assinatura não se repete: a via final tem um único QR e um único espaço de assinatura.
+    if ((node.getAttribute?.('class') ?? '').split(/\s+/).includes('autenticidade')) return;
     if (tag === 'IMG') { flush(); await imagem(node.getAttribute('src') ?? '', Boolean(node.closest('.pagina-pdf'))); return; }
     if (tag === 'BR') { flush(); return; }
     const bloco = blocos.has(tag);

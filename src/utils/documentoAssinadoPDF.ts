@@ -15,7 +15,7 @@ import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
 import DOMPurify from 'dompurify';
 import { PDFDocument } from 'pdf-lib';
-import { normalizarHashDocumento, rodapeDocumentoHTML } from './rodapeDocumento';
+import { normalizarHashDocumento, removerRodapesAutenticidade, rodapeDocumentoHTML } from './rodapeDocumento';
 import { FONTE_DOCUMENTO_HTML } from './padraoDocumentoPDF';
 
 export interface SignatarioPdf {
@@ -61,7 +61,7 @@ export function validarDocumentoParaDownload(doc: DocumentoAssinadoInput): void 
   if (!assinaturasEfetivas(doc).length) throw new Error('Nenhuma assinatura registrada para este documento.');
 }
 
-/** Mesmo rodapé de duas faixas para cada assinatura real, sem manifesto no PDF. */
+/** Rodapé único com todas as assinaturas já feitas; cada nova assinatura atualiza o mesmo espaço. */
 export function blocoAssinaturasHTML(doc: DocumentoAssinadoInput, qrDataUrl: string): string {
   // Um único rodapé: todas as assinaturas junto do selo de autenticidade, no mesmo bloco/página.
   return rodapeDocumentoHTML({
@@ -199,7 +199,8 @@ export async function gerarPdfDocumentoAssinado(doc: DocumentoAssinadoInput): Pr
     width: 180, margin: 1, errorCorrectionLevel: 'M',
   });
   const corpo = document.createElement('div');
-  corpo.innerHTML = (doc.arquivo_original ? '' : DOMPurify.sanitize(doc.conteudo_html)) + blocoAssinaturasHTML(doc, qrDataUrl);
+  // O conteúdo pode trazer o rodapé emitido antes da assinatura: fica só o rodapé assinado (um QR, um espaço).
+  corpo.innerHTML = (doc.arquivo_original ? '' : removerRodapesAutenticidade(DOMPurify.sanitize(doc.conteudo_html))) + blocoAssinaturasHTML(doc, qrDataUrl);
   container.appendChild(corpo);
   document.body.appendChild(container);
 

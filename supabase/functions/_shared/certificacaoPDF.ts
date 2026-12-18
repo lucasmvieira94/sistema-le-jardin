@@ -24,7 +24,7 @@ export async function anexarCertificadoPDF(original: ArrayBuffer | Uint8Array, c
   doc.line(16, y, 194, y)
   doc.addImage(`data:image/jpeg;base64,${base64(logo)}`, 'JPEG', 17, y + 3, 22, 22)
   doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(35)
-  doc.text(doc.splitTextToSize('DOCUMENTO ELETRÔNICO · AUTENTICIDADE — este bloco comprova integridade e não representa assinatura.', 150), 43, y + 10)
+  doc.text(doc.splitTextToSize('ASSINATURA ELETRÔNICA — Nenhuma assinatura registrada até a emissão desta via. Novas assinaturas são acrescentadas neste mesmo espaço.', 150), 43, y + 10)
   doc.line(16, y + 28, 194, y + 28)
   doc.addImage(qr, 'PNG', 17, y + 31, 25, 25)
   doc.setFontSize(8)

@@ -1,10 +1,11 @@
 import sxCareLogo from "@/assets/sxcare-assinatura-eletronica.jpg.asset.json";
 import type { RegistroAssinaturaDocumento, SeloAutenticidade } from "@/utils/rodapeDocumento";
-import { formatarDataHoraAssinatura, normalizarHashDocumento } from "@/utils/rodapeDocumento";
+import { normalizarHashDocumento, textoSignatario, TEXTO_SEM_ASSINATURA, TITULO_SEM_ASSINATURA } from "@/utils/rodapeDocumento";
 
 interface RodapeAssinaturaEletronicaProps {
   autenticidade: SeloAutenticidade;
-  assinatura?: RegistroAssinaturaDocumento | null;
+  /** Uma ou várias assinaturas: todas ocupam o mesmo espaço. */
+  assinatura?: RegistroAssinaturaDocumento | RegistroAssinaturaDocumento[] | null;
   className?: string;
 }
 
@@ -14,6 +15,7 @@ export function RodapeAssinaturaEletronica({
   assinatura,
   className = "",
 }: RodapeAssinaturaEletronicaProps) {
+  const lista = Array.isArray(assinatura) ? assinatura : assinatura ? [assinatura] : [];
   return (
     <section
       aria-label="Assinatura eletrônica e verificação de autenticidade"
@@ -25,16 +27,15 @@ export function RodapeAssinaturaEletronica({
           alt="SXCare assinatura eletrônica"
           className="h-16 w-16 rounded border border-border object-cover sm:h-[76px] sm:w-[76px]"
         />
-        {assinatura ? (
-          <p className="min-w-0 text-xs leading-relaxed sm:text-sm">
-            Documento assinado eletronicamente por <strong>{assinatura.nome}</strong>
-            {assinatura.papel ? <>, {assinatura.papel}</> : null} em{" "}
-            {formatarDataHoraAssinatura(assinatura.assinadoEm)}, conforme horário oficial de Brasília.
-          </p>
+        {lista.length ? (
+          <div className="min-w-0 text-xs leading-relaxed sm:text-sm">
+            <strong>Documento AUTÊNTICO assinado eletronicamente por:</strong>
+            {lista.map((a) => <p key={a.nome + a.assinadoEm}>• {textoSignatario(a)}</p>)}
+          </div>
         ) : (
           <p className="min-w-0 text-xs leading-relaxed sm:text-sm">
-            <strong>DOCUMENTO ELETRÔNICO · AUTENTICIDADE</strong><br />
-            Este bloco comprova a integridade do documento; não representa assinatura eletrônica.
+            <strong>{TITULO_SEM_ASSINATURA}</strong><br />
+            {TEXTO_SEM_ASSINATURA}
           </p>
         )}
       </div>

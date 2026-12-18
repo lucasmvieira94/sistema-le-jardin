@@ -36,6 +36,24 @@ export const textoSignatario = (a: RegistroAssinaturaDocumento): string => {
   return `${a.nome}${a.papel ? `, ${a.papel}` : ''}${cpf ? `, CPF ${cpf}` : ''}, em ${formatarDataHoraAssinatura(a.assinadoEm)} (horário oficial de Brasília)${a.local ? `, ${a.local}` : ''}`;
 };
 
+/** Texto do espaço de assinatura enquanto ninguém assinou; o mesmo espaço recebe as assinaturas depois. */
+export const TITULO_SEM_ASSINATURA = 'ASSINATURA ELETRÔNICA';
+export const TEXTO_SEM_ASSINATURA = 'Nenhuma assinatura registrada até a emissão desta via. Novas assinaturas são acrescentadas neste mesmo espaço.';
+
+/**
+ * Remove rodapés de autenticidade já embutidos no conteúdo. A via assinada recebe um único
+ * rodapé (um QR Code e um espaço de assinatura); sem isto, o bloco emitido antes da assinatura
+ * ficava repetido acima do rodapé assinado.
+ */
+export function removerRodapesAutenticidade(html: string): string {
+  if (typeof DOMParser === 'undefined' || !html.includes('autenticidade')) return html;
+  const dom = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const blocos = dom.body.querySelectorAll('.autenticidade');
+  if (!blocos.length) return html;
+  blocos.forEach((el) => el.remove());
+  return dom.body.innerHTML;
+}
+
 export const textoAssinaturas = (lista: RegistroAssinaturaDocumento[]): string =>
   `Documento AUTÊNTICO assinado eletronicamente por: ${lista.map(textoSignatario).join('; ')}.`;
 
@@ -83,7 +101,10 @@ export async function carregarLogoRodape(): Promise<void> {
   await carregandoLogo;
 }
 
-/** Apresentação institucional inspirada no SEI, sem usar sua marca nem afirmar assinatura inexistente. */
+/**
+ * Rodapé único do documento: um espaço de assinatura (imagem SXCare) e um QR Code de autenticação.
+ * As assinaturas entram nesse mesmo espaço à medida que são feitas; nunca se acrescenta outro bloco.
+ */
 export function rodapeDocumentoHTML(
   auth: SeloAutenticidade,
   assinatura?: Assinaturas,
@@ -97,7 +118,7 @@ export function rodapeDocumentoHTML(
       </div>`
     : `<div style="display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid #999;line-height:1.4;">
         ${iconeSenexCareHTML()}
-        <div><strong>DOCUMENTO ELETRÔNICO · AUTENTICIDADE</strong><br/>Este bloco comprova a integridade do documento; não representa assinatura eletrônica.</div>
+        <div><strong>${TITULO_SEM_ASSINATURA}</strong><br/>${TEXTO_SEM_ASSINATURA}</div>
       </div>`;
   return `<div class="autenticidade" style="margin-top:22px;break-inside:avoid;page-break-inside:avoid;font-family:Arial,sans-serif;font-size:9pt;text-align:left;color:#222;border-top:1px solid #999;border-bottom:1px solid #999;">
     ${faixaAssinatura}
@@ -129,7 +150,7 @@ export function renderRodapeDocumentoPDF(
   const lista = listaAssinaturas(assinatura);
   const linhasAssinatura: string[] = lista.length
     ? ['Documento AUTÊNTICO assinado eletronicamente por:', ...lista.flatMap(a => doc.splitTextToSize(`• ${textoSignatario(a)}`, w - margin * 2 - 28) as string[])]
-    : doc.splitTextToSize('DOCUMENTO ELETRÔNICO · AUTENTICIDADE — este bloco comprova integridade e não representa assinatura.', w - margin * 2 - 28);
+    : doc.splitTextToSize(`${TITULO_SEM_ASSINATURA} — ${TEXTO_SEM_ASSINATURA}`, w - margin * 2 - 28);
   const fimSuperior = y + Math.max(28, linhasAssinatura.length * 4 + 8);
   doc.text(linhasAssinatura, margin + 27, y + 10, { lineHeightFactor: 1.25 });
   doc.line(margin, fimSuperior, w - margin, fimSuperior);

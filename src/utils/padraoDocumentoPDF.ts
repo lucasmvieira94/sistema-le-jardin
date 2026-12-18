@@ -62,7 +62,7 @@ export function renderCabecalhoInstitucional(
 ): number {
   const pageW = doc.internal.pageSize.getWidth();
   const largura = pageW - margin * 2;
-  // Logomarca oficial Le Jardin (pré-carregada); a logo configurada é só alternativa.
+  // Documentos levam sempre a logomarca do residencial (nunca a do sistema SenexCare); a logo configurada é a alternativa.
   const logo = marcaCarregada("horizontal") ?? emp.logo ?? null;
   if (logo) {
     const h = 13;

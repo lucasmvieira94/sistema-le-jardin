@@ -1,5 +1,7 @@
 /**
- * Identidade visual Le Jardin aplicada aos documentos (docs/padrao-documentos.md).
+ * Identidade visual do residencial (Le Jardin) aplicada aos documentos (docs/padrao-documentos.md).
+ * A marca SenexCare é só do sistema (src/assets/marca-senex-*.png) e nunca entra em documento:
+ * os arquivos public/marca-*.png são exclusivos dos documentos.
  *
  *  - `horizontal`: logomarca do cabeçalho institucional (PDF e HTML).
  *  - `emblema`: flor usada como marca d'água discreta nos documentos sem logo.

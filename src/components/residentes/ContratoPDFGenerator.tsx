@@ -509,9 +509,8 @@ export default function ContratoPDFGenerator({
                 referenciaId={contrato.id ?? null}
                 referenciaTabela="contratos_residentes"
                 label="Enviar para assinatura"
-                obterConteudoHtml={() =>
-                  generateContractHTML() + (auth ? rodapeAutenticidadeHTML(auth) : "")
-                }
+                // Só o corpo vai para assinatura: a via assinada recebe o rodapé único (um QR, um espaço de assinatura).
+                obterConteudoHtml={() => generateContractHTML()}
                 signatarios={[
                   {
                     nome: contrato.contratante_nome,

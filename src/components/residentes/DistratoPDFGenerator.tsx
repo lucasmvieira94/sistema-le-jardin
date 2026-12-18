@@ -172,7 +172,7 @@ export default function DistratoPDFGenerator({ open, onOpenChange, distrato, con
                 referenciaId={distrato.id}
                 referenciaTabela="contratos_distratos"
                 label="Enviar para assinatura"
-                obterConteudoHtml={htmlFinal}
+                obterConteudoHtml={gerarHTML}
                 signatarios={[{
                   nome: contrato.contratante_nome,
                   cpf: contrato.contratante_cpf ?? null,
