@@ -13,7 +13,7 @@ describe('rodapé de autenticidade', () => {
     expect(html).toContain('&amp;hash=abc');
     expect(html).not.toContain('assinado eletronicamente');
     expect(html).toContain('SXCare assinatura eletrônica');
-    expect(html).toContain('não representa assinatura eletrônica');
+    expect(html).toContain('Nenhuma assinatura registrada até a emissão desta via');
   });
 
   it('identifica o signatário e o horário oficial quando existe assinatura', () => {
@@ -61,5 +61,36 @@ describe('assinatura no mesmo rodapé da autenticidade', () => {
     expect(html.match(/QR Code de verificação/g)).toHaveLength(1);
     expect(html).toContain('Ana, Gestora');
     expect(html).toContain('Bruno, Contratante');
+  });
+});
+
+import { DOMParser } from 'linkedom';
+import { vi } from 'vitest';
+import { removerRodapesAutenticidade } from '../rodapeDocumento';
+import { blocoAssinaturasHTML } from '../documentoAssinadoPDF';
+
+describe('atualização do espaço de assinatura', () => {
+  it('substitui rodapés anteriores sem remover o conteúdo ou multiplicar o QR', () => {
+    vi.stubGlobal('DOMParser', DOMParser);
+    try {
+      const selo = { id: '12345678', hash: 'a'.repeat(64), urlVerificacao: 'https://senexcare.app/verificar-documento', qrDataUrl: 'data:image/png;base64,AA==' };
+      const original = '<p>Cláusula preservada</p>' + rodapeDocumentoHTML(selo);
+      const documento = { titulo: 'Contrato', conteudo_html: original, hash_documento: selo.hash, codigo_verificador: selo.id, url_verificacao: selo.urlVerificacao,
+        signatarios: [{ nome: 'Ana', papel: 'Gestora', metodo: 'otp_email', status: 'assinado', assinado_em: '2026-12-18T17:00:00Z' }] };
+      const primeiraVia = removerRodapesAutenticidade(original) + blocoAssinaturasHTML(documento, selo.qrDataUrl);
+      const segundaVia = removerRodapesAutenticidade(primeiraVia) + blocoAssinaturasHTML({ ...documento, signatarios: [...documento.signatarios,
+        { nome: 'Bruno', papel: 'Contratante', metodo: 'otp_email', status: 'assinado', assinado_em: '2026-12-18T17:05:00Z' },
+        { nome: 'Pendente', papel: 'Testemunha', metodo: 'otp_email', status: 'pendente', assinado_em: '' }] }, selo.qrDataUrl);
+      for (const via of [primeiraVia, segundaVia]) {
+        expect(via).toContain('Cláusula preservada');
+        expect(via.match(/class="autenticidade"/g)).toHaveLength(1);
+        expect(via.match(/QR Code de verificação/g)).toHaveLength(1);
+        expect(via.match(/alt="SXCare assinatura eletrônica"/g)).toHaveLength(1);
+        expect(via).not.toContain('Nenhuma assinatura registrada');
+      }
+      expect(segundaVia).toContain('Ana, Gestora');
+      expect(segundaVia).toContain('Bruno, Contratante');
+      expect(segundaVia).not.toContain('Pendente');
+    } finally { vi.unstubAllGlobals(); }
   });
 });

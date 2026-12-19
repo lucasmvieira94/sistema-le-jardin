@@ -71,3 +71,14 @@ Deno.test('email contém anexo PDF com bytes idênticos aos armazenados, somente
     if (keyOriginal) Deno.env.set('RESEND_API_KEY', keyOriginal); else Deno.env.delete('RESEND_API_KEY');
   }
 });
+Deno.test('via final substitui rodapé embutido sem repetir QR ou espaço SXCare', async () => {
+  const conteudo = '<p>CONTEUDO PRESERVADO</p><div class="autenticidade"><p>RODAPE ANTIGO NAO REPETIR</p></div>';
+  const env = { titulo: 'Contrato', conteudo_html: conteudo, hash_documento: await hashBytes(new TextEncoder().encode(conteudo)) };
+  const bytes = await renderizarViaAssinada(env, assinaturas, '12345678');
+  const texto = new TextDecoder('latin1').decode(bytes);
+  assertEquals(texto.includes('CONTEUDO PRESERVADO'), true);
+  assertEquals(texto.includes('RODAPE ANTIGO NAO REPETIR'), false);
+  assertEquals((texto.match(/Documento AUT/g) ?? []).length, 1);
+  assertEquals(texto.includes('Representante da Empresa'), true);
+  assertEquals(texto.includes('Contratante'), true);
+});

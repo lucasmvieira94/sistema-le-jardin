@@ -1,5 +1,11 @@
 # Histórico de correções e prevenção
 
+## 18/12/2026 — Marca do residencial e espaço único de assinatura
+- Causa: os arquivos `public/marca-*.png`, exclusivos dos documentos, haviam sido substituídos pela marca SenexCare. Restaurada a marca Le Jardin; marcas do sistema, ícone e favicon preservados.
+- Contratos e distratos enviam só o corpo para assinatura. Vias HTML e finais do servidor substituem rodapés `.autenticidade` já embutidos por um rodapé único: um QR Code e um espaço SXCare com todas as assinaturas efetivas. O texto sem assinatura não declara autoria; novas vias atualizam o mesmo espaço. Advertências imprimem assinaturas no rodapé, não em outro campo. Manifesto inclui todos os signatários no rodapé.
+- Evidências: 31 testes Vitest direcionados e 5 testes Deno aprovados; compilação OK. Amostra fictícia no navegador confirmou logo Le Jardin, um QR, um selo SXCare e duas assinaturas no mesmo espaço. Teste do servidor confirma conteúdo preservado, remoção do rodapé anterior e anexo com bytes idênticos aos armazenados. Monitor não retornou erros relacionados; nenhum registro foi encerrado.
+- Funções de assinatura e certificação publicadas. Falta publicar o aplicativo web. Não houve assinatura/emissão/envio real; vias finais já armazenadas não são reemitidas e PDFs importados conservam suas páginas originais (inclusive marcas e campos que já vierem no arquivo).
+
 ## 09/12/2026 — Ponto no novo portal: identificação e quarto dígito do PIN
 - Causa confirmada: o ponto consultava `funcionarios` diretamente por anon, mas o cadastro não possui política anon. A consulta vazia bloqueava todos os botões; a validação facial repetia essa leitura e confundia acesso negado com ausência de cadastro.
 - Correção: RPC `portal_identificacao_funcionario` exige passe válido, identidade igual ao funcionário solicitado e vínculo ativo; retorna somente biometria, exigência facial e instituição. Ponto e diálogo facial usam o helper tipado; cadastro completo continua protegido. A câmera distingue falha de consulta de ausência de biometria e reinicia tentativas a cada abertura.

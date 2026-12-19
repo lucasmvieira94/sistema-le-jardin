@@ -47,7 +47,7 @@ export const TEXTO_SEM_ASSINATURA = 'Nenhuma assinatura registrada at√© a emiss√
  */
 export function removerRodapesAutenticidade(html: string): string {
   if (typeof DOMParser === 'undefined' || !html.includes('autenticidade')) return html;
-  const dom = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  const dom = new DOMParser().parseFromString(`<!doctype html><html><head></head><body>${html}</body></html>`, 'text/html');
   const blocos = dom.body.querySelectorAll('.autenticidade');
   if (!blocos.length) return html;
   blocos.forEach((el) => el.remove());

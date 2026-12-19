@@ -15,7 +15,7 @@ Use os helpers de `src/utils/padraoDocumentoPDF.ts`.
    zebradas, moldura fina e total em destaque (`iniciarTabelaPDF`). Nada de listas com linhas soltas.
 4. **Texto corrido justificado** (`renderTextoJustificado`).
 5. Quadros de destaque (ex.: "Valor recebido") têm respiro de ~8 mm até o texto seguinte.
-6. Rodapé de assinatura/autenticidade SXCare inalterado (`rodapeDocumento.ts`), ocupando o menor número de páginas possível.
+6. Rodapé único de assinatura/autenticidade SXCare (`rodapeDocumento.ts`), com um QR Code e um espaço de assinatura. Todas as assinaturas feitas atualizam esse mesmo espaço; não adicionar outro bloco de assinatura ou QR.
 
 Exemplo:
 
@@ -35,3 +35,6 @@ y = t.fechar();
 - Downloads HTML→PDF (contrato, distrato) usam `renderHtmlEmPaginasA4`: o corte de página cai sempre numa faixa branca, nunca no meio de uma linha, imagem ou bloco de assinatura.
 - Janelas de impressão usam URLs absolutas para imagens e `imprimirQuandoPronto`, que espera logos e QR Codes antes de imprimir.
 - O rodapé de certificação só vai para página nova quando não cabe (`alturaRodapePDF`).
+
+- A marca SenexCare fica somente nas telas, ícone e favicon do sistema. `public/marca-*.png` é exclusivo da marca do residencial; não substituir esses arquivos ao alterar a marca do sistema.
+- Vias assinadas removem o rodapé HTML de autenticidade anterior antes de aplicar o rodapé único assinado; preservar o hash do conteúdo original e vias finais já armazenadas.
