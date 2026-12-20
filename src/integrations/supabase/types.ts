@@ -4266,6 +4266,106 @@ export type Database = {
           },
         ]
       }
+      health_incidents: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          detected_at: string
+          document_hash_sha256: string | null
+          factual_description: string
+          family_contact_status: string | null
+          family_contact_time: string | null
+          family_contacted_name: string | null
+          id: string
+          immediate_actions: string
+          incident_type: string
+          location: string
+          medical_call_protocol: string | null
+          medical_service_called: string | null
+          occurred_at: string
+          opened_by_funcionario_id: string | null
+          opened_by_name: string
+          opened_by_user_id: string | null
+          protocol_code: string
+          qr_validation_url: string | null
+          resident_id: string
+          resident_name: string
+          severity: string
+          status: string
+          tenant_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          detected_at: string
+          document_hash_sha256?: string | null
+          factual_description: string
+          family_contact_status?: string | null
+          family_contact_time?: string | null
+          family_contacted_name?: string | null
+          id?: string
+          immediate_actions: string
+          incident_type: string
+          location: string
+          medical_call_protocol?: string | null
+          medical_service_called?: string | null
+          occurred_at: string
+          opened_by_funcionario_id?: string | null
+          opened_by_name: string
+          opened_by_user_id?: string | null
+          protocol_code: string
+          qr_validation_url?: string | null
+          resident_id: string
+          resident_name: string
+          severity: string
+          status?: string
+          tenant_id?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          detected_at?: string
+          document_hash_sha256?: string | null
+          factual_description?: string
+          family_contact_status?: string | null
+          family_contact_time?: string | null
+          family_contacted_name?: string | null
+          id?: string
+          immediate_actions?: string
+          incident_type?: string
+          location?: string
+          medical_call_protocol?: string | null
+          medical_service_called?: string | null
+          occurred_at?: string
+          opened_by_funcionario_id?: string | null
+          opened_by_name?: string
+          opened_by_user_id?: string | null
+          protocol_code?: string
+          qr_validation_url?: string | null
+          resident_id?: string
+          resident_name?: string
+          severity?: string
+          status?: string
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_incidents_opened_by_funcionario_id_fkey"
+            columns: ["opened_by_funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "funcionarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "health_incidents_resident_id_fkey"
+            columns: ["resident_id"]
+            isOneToOne: false
+            referencedRelation: "residentes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       historico_notificacoes_whatsapp: {
         Row: {
           agendamento_id: string | null
@@ -4330,6 +4430,176 @@ export type Database = {
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incident_hospital_transfers: {
+        Row: {
+          companion_name: string | null
+          companion_type: string
+          departure_time: string
+          destination_hospital: string
+          id: string
+          incident_id: string
+          sent_allergies_report: boolean
+          sent_health_card_or_sus: boolean
+          sent_id_documents: boolean
+          sent_incident_copy: boolean
+          sent_medication_list: boolean
+          transport_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          companion_name?: string | null
+          companion_type: string
+          departure_time: string
+          destination_hospital: string
+          id?: string
+          incident_id: string
+          sent_allergies_report?: boolean
+          sent_health_card_or_sus?: boolean
+          sent_id_documents?: boolean
+          sent_incident_copy?: boolean
+          sent_medication_list?: boolean
+          transport_type: string
+        }
+        Update: {
+          companion_name?: string | null
+          companion_type?: string
+          departure_time?: string
+          destination_hospital?: string
+          id?: string
+          incident_id?: string
+          sent_allergies_report?: boolean
+          sent_health_card_or_sus?: boolean
+          sent_id_documents?: boolean
+          sent_incident_copy?: boolean
+          sent_medication_list?: boolean
+          transport_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_hospital_transfers_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: true
+            referencedRelation: "health_incidents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incident_signatures: {
+        Row: {
+          device_info: string | null
+          funcionario_id: string | null
+          id: string
+          incident_id: string
+          role_at_event: string
+          signature_hash: string
+          signed_at: string
+          signer_name: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          device_info?: string | null
+          funcionario_id?: string | null
+          id?: string
+          incident_id: string
+          role_at_event: string
+          signature_hash: string
+          signed_at?: string
+          signer_name: string
+          user_id?: string | null
+        }
+        Update: {
+          device_info?: string | null
+          funcionario_id?: string | null
+          id?: string
+          incident_id?: string
+          role_at_event?: string
+          signature_hash?: string
+          signed_at?: string
+          signer_name?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_signatures_funcionario_id_fkey"
+            columns: ["funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "funcionarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_signatures_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "health_incidents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      incident_vital_signs: {
+        Row: {
+          blood_pressure: string | null
+          heart_rate: number | null
+          hgt: number | null
+          id: string
+          incident_id: string
+          notes: string | null
+          recorded_at: string
+          recorded_by_funcionario_id: string | null
+          recorded_by_name: string
+          recorded_by_user_id: string | null
+          respiratory_rate: number | null
+          spo2: number | null
+          temperature: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          blood_pressure?: string | null
+          heart_rate?: number | null
+          hgt?: number | null
+          id?: string
+          incident_id: string
+          notes?: string | null
+          recorded_at?: string
+          recorded_by_funcionario_id?: string | null
+          recorded_by_name: string
+          recorded_by_user_id?: string | null
+          respiratory_rate?: number | null
+          spo2?: number | null
+          temperature?: number | null
+        }
+        Update: {
+          blood_pressure?: string | null
+          heart_rate?: number | null
+          hgt?: number | null
+          id?: string
+          incident_id?: string
+          notes?: string | null
+          recorded_at?: string
+          recorded_by_funcionario_id?: string | null
+          recorded_by_name?: string
+          recorded_by_user_id?: string | null
+          respiratory_rate?: number | null
+          spo2?: number | null
+          temperature?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incident_vital_signs_incident_id_fkey"
+            columns: ["incident_id"]
+            isOneToOne: false
+            referencedRelation: "health_incidents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "incident_vital_signs_recorded_by_funcionario_id_fkey"
+            columns: ["recorded_by_funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "funcionarios"
             referencedColumns: ["id"]
           },
         ]
@@ -7036,6 +7306,133 @@ export type Database = {
         Returns: boolean
       }
       has_tenant_access: { Args: { _tenant_id: string }; Returns: boolean }
+      incidente_abrir: {
+        Args: {
+          p_actions: string
+          p_description: string
+          p_detected_at: string
+          p_incident_type: string
+          p_location: string
+          p_occurred_at: string
+          p_resident_id: string
+          p_severity: string
+        }
+        Returns: Json
+      }
+      incidente_assinar: {
+        Args: { p_device: string; p_id: string }
+        Returns: Json
+      }
+      incidente_contexto: {
+        Args: Record<PropertyKey, never>
+        Returns: Record<string, unknown>
+      }
+      incidente_detalhe: { Args: { p_id: string }; Returns: Json }
+      incidente_documento: { Args: { p_id: string }; Returns: Json }
+      incidente_encerrar: {
+        Args: { p_base_url?: string; p_id: string }
+        Returns: Json
+      }
+      incidente_enviar_assinaturas: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      incidente_hash_canonico: { Args: { p_id: string }; Returns: string }
+      incidente_listar: { Args: Record<PropertyKey, never>; Returns: Json }
+      incidente_pode_encerrar: { Args: { p_id: string }; Returns: boolean }
+      incidente_reabrir: { Args: { p_id: string }; Returns: undefined }
+      incidente_registrar_sinais: {
+        Args: {
+          p_blood_pressure: string
+          p_heart_rate: number
+          p_hgt: number
+          p_id: string
+          p_notes: string
+          p_respiratory_rate: number
+          p_spo2: number
+          p_temperature: number
+        }
+        Returns: string
+      }
+      incidente_remover_transferencia: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      incidente_residentes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          condicoes_medicas: string
+          data_nascimento: string
+          id: string
+          nome_completo: string
+          quarto: string
+        }[]
+      }
+      incidente_salvar_comunicacao: {
+        Args: {
+          p_family_name: string
+          p_family_status: string
+          p_family_time: string
+          p_id: string
+          p_medical_protocol: string
+          p_medical_service: string
+        }
+        Returns: undefined
+      }
+      incidente_salvar_transferencia: {
+        Args: {
+          p_allergies: boolean
+          p_card: boolean
+          p_companion_name: string
+          p_companion_type: string
+          p_copy: boolean
+          p_departure: string
+          p_destination: string
+          p_documents: boolean
+          p_id: string
+          p_medications: boolean
+          p_transport: string
+        }
+        Returns: undefined
+      }
+      incidente_travar: {
+        Args: { p_id: string; p_inst: string; p_status: string[] }
+        Returns: {
+          closed_at: string | null
+          created_at: string
+          detected_at: string
+          document_hash_sha256: string | null
+          factual_description: string
+          family_contact_status: string | null
+          family_contact_time: string | null
+          family_contacted_name: string | null
+          id: string
+          immediate_actions: string
+          incident_type: string
+          location: string
+          medical_call_protocol: string | null
+          medical_service_called: string | null
+          occurred_at: string
+          opened_by_funcionario_id: string | null
+          opened_by_name: string
+          opened_by_user_id: string | null
+          protocol_code: string
+          qr_validation_url: string | null
+          resident_id: string
+          resident_name: string
+          severity: string
+          status: string
+          tenant_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "health_incidents"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      incidente_ts: { Args: { p: string }; Returns: string }
+      incidente_validar: { Args: { p_hash: string }; Returns: Json }
       indicar_testemunhas_advertencia: {
         Args: { p_advertencia_id: string; p_testemunhas: string[] }
         Returns: number

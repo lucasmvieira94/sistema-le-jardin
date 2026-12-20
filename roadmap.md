@@ -12,3 +12,8 @@
 
 - [x] Restaurar a marca do residencial nos documentos sem mudar a marca do sistema.
 - [x] Atualizar assinaturas em um único espaço SXCare com um QR e testar navegador/servidor.
+
+- [ ] Módulo Intercorrências de Saúde e Transferência Hospitalar: banco, telas, assinaturas, encerramento, impressão e validação pública.
+- [ ] Novo módulo substitui o registro de intercorrências atual; registros antigos só para consulta.
+- [ ] Responsável Técnica assina pelo código de 4 dígitos (cargo próprio); gestão por e-mail e senha não assina.
+- [ ] Reativar a Rosângela no cadastro com o cargo Responsável Técnica — depende do gestor (dado de RH).
