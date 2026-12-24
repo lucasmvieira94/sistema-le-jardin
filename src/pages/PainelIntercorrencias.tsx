@@ -144,7 +144,7 @@ export default function PainelIntercorrencias() {
                 <LayoutDashboard className="w-4 h-4 mr-1.5" /> Visão Geral
               </TabsTrigger>
               <TabsTrigger value="intercorrencias" disabled={!cuidados} className="py-2.5 text-sm">
-                <AlertTriangle className="w-4 h-4 mr-1.5" /> Intercorrências
+                <AlertTriangle className="w-4 h-4 mr-1.5" /> Intercorrências anteriores
                 {counts.abertas > 0 && (
                   <Badge variant="destructive" className="ml-1.5 text-[10px] px-1.5 py-0">{counts.abertas}</Badge>
                 )}
@@ -278,47 +278,10 @@ export default function PainelIntercorrencias() {
                   </div>
                 )}
 
-                <Tabs defaultValue="acoes" className="w-full">
-                  <TabsList className="grid w-full grid-cols-3">
-                    <TabsTrigger value="acoes">Ações</TabsTrigger>
-                    <TabsTrigger value="feedback">Feedback</TabsTrigger>
+                <Tabs defaultValue="historico" className="w-full">
+                  <TabsList className="grid w-full grid-cols-1">
                     <TabsTrigger value="historico">Histórico</TabsTrigger>
                   </TabsList>
-
-                  <TabsContent value="acoes" className="space-y-4 mt-3">
-                    <div>
-                      <Label>Alterar Status</Label>
-                      <div className="flex gap-2 mt-1">
-                        <Select value={novoStatus} onValueChange={setNovoStatus}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {Object.entries(STATUS_MAP).map(([k, v]) => (
-                              <SelectItem key={k} value={k}>{v.icon} {v.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button size="sm" onClick={handleSaveStatus} disabled={novoStatus === selectedItem.status}>Salvar</Button>
-                      </div>
-                    </div>
-                    <div>
-                      <Label>Prazo para Resolução</Label>
-                      <div className="flex gap-2 mt-1">
-                        <Input type="date" value={prazoDate} onChange={e => setPrazoDate(e.target.value)} />
-                        <Button size="sm" onClick={handleSavePrazo} disabled={!prazoDate}>Definir</Button>
-                      </div>
-                    </div>
-                  </TabsContent>
-
-                  <TabsContent value="feedback" className="space-y-3 mt-3">
-                    <div>
-                      <Label>Feedback para o Funcionário</Label>
-                      <Textarea value={feedbackText} onChange={e => setFeedbackText(e.target.value)} placeholder="Escreva o feedback..." rows={4} maxLength={2000} />
-                      <p className="text-xs text-gray-400 text-right mt-1">{feedbackText.length}/2000</p>
-                    </div>
-                    <Button onClick={handleSaveFeedback} disabled={!feedbackText.trim()} className="w-full">
-                      <MessageSquare className="w-4 h-4 mr-2" /> Enviar Feedback
-                    </Button>
-                  </TabsContent>
 
                   <TabsContent value="historico" className="mt-3">
                     <div className="space-y-2 max-h-60 overflow-y-auto">

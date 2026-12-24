@@ -24,7 +24,11 @@ import MeusPontos from "./pages/MeusPontos";
 import FeedbackSistema from "./pages/FeedbackSistema";
 import SupervisorProntuarios from "./pages/SupervisorProntuarios";
 import MeusProntuarios from "./pages/MeusProntuarios";
-import IntercorrenciasPublico from "./pages/IntercorrenciasPublico";
+import IncidentesSaude from "./pages/IncidentesSaude";
+import IncidenteNovo from "./pages/IncidenteNovo";
+import IncidenteDetalhe from "./pages/IncidenteDetalhe";
+import IncidenteAssinar from "./pages/IncidenteAssinar";
+import ValidarIncidente from "./pages/ValidarIncidente";
 import PainelIntercorrencias from "./pages/PainelIntercorrencias";
 import ContratoTemporarioPublico from "./pages/ContratoTemporarioPublico";
 import AdministracaoMedicamentosPublico from "./pages/AdministracaoMedicamentosPublico";
@@ -123,7 +127,11 @@ const App = () => {
               <Route path="/feedback-sistema" element={<FeedbackSistema />} />
               <Route path="/supervisor-prontuarios" element={<SupervisorProntuarios />} />
               <Route path="/meus-prontuarios" element={<MeusProntuarios />} />
-              <Route path="/intercorrencias" element={<IntercorrenciasPublico />} />
+              <Route path="/intercorrencias" element={<IncidentesSaude />} />
+              <Route path="/intercorrencias/nova" element={<IncidenteNovo />} />
+              <Route path="/intercorrencias/:id" element={<IncidenteDetalhe />} />
+              <Route path="/intercorrencias/:id/assinar" element={<IncidenteAssinar />} />
+              <Route path="/validar/:hash" element={<ValidarIncidente />} />
               <Route path="/painel-intercorrencias" element={<PainelIntercorrencias />} />
               <Route path="/contrato-temporario/:token" element={<ContratoTemporarioPublico />} />
               <Route path="/administracao-medicamentos" element={<AdministracaoMedicamentosPublico />} />
@@ -144,7 +152,7 @@ const App = () => {
                 <Route path="fraldas" element={<ControleFraldasPublico />} />
                 <Route path="temperatura" element={<ControleTemperaturaPublico />} />
                 <Route path="vacinas" element={<ControleVacinasPublico />} />
-                <Route path="intercorrencias" element={<IntercorrenciasPublico />} />
+                <Route path="intercorrencias" element={<IncidentesSaude />} />
                 <Route path="meus_prontuarios" element={<MeusProntuarios />} />
                 <Route path="agenda" element={<AgendaCuidados />} />
                 <Route path="rotinas" element={<RotinasDia />} />
@@ -180,7 +188,11 @@ const App = () => {
               <Route path="/analise-feedback" element={<ProtectedRoute><AnaliseFeedback /></ProtectedRoute>} />
               <Route path="/advertencias-suspensoes" element={<ProtectedRoute><ModuleGuard modulo="advertencias"><AdvertenciasSuspensoes /></ModuleGuard></ProtectedRoute>} />
               <Route path="/documentos-internos" element={<ProtectedRoute><DocumentosInternos /></ProtectedRoute>} />
-              <Route path="/gestao-intercorrencias" element={<ProtectedRoute><ModuleGuard modulo="intercorrencias"><GestaoIntercorrencias /></ModuleGuard></ProtectedRoute>} />
+              <Route path="/gestao-intercorrencias" element={<ProtectedRoute><ModuleGuard modulo="intercorrencias"><IncidentesSaude /></ModuleGuard></ProtectedRoute>} />
+              <Route path="/gestao-intercorrencias/anteriores" element={<ProtectedRoute><ModuleGuard modulo="intercorrencias"><GestaoIntercorrencias /></ModuleGuard></ProtectedRoute>} />
+              <Route path="/gestao-intercorrencias/nova" element={<ProtectedRoute><ModuleGuard modulo="intercorrencias"><IncidenteNovo /></ModuleGuard></ProtectedRoute>} />
+              <Route path="/gestao-intercorrencias/:id" element={<ProtectedRoute><ModuleGuard modulo="intercorrencias"><IncidenteDetalhe /></ModuleGuard></ProtectedRoute>} />
+              <Route path="/gestao-intercorrencias/:id/assinar" element={<ProtectedRoute><ModuleGuard modulo="intercorrencias"><IncidenteAssinar /></ModuleGuard></ProtectedRoute>} />
               <Route path="/gestao-gamificacao" element={<ProtectedRoute><ModuleGuard modulo="gamificacao"><GestaoGamificacao /></ModuleGuard></ProtectedRoute>} />
               <Route path="/controle-vacinas" element={<ProtectedRoute><ModuleGuard modulo="vacinas"><ControleVacinas /></ModuleGuard></ProtectedRoute>} />
               <Route path="/relatorios-ia" element={<ProtectedRoute><ModuleGuard modulo="relatorios_ia"><RelatoriosIA /></ModuleGuard></ProtectedRoute>} />
