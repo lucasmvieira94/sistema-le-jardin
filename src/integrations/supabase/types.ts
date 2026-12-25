@@ -4290,6 +4290,7 @@ export type Database = {
           qr_validation_url: string | null
           resident_id: string
           resident_name: string
+          resident_snapshot: NonNullable<Json>
           severity: string
           status: string
           tenant_id: string | null
@@ -4318,6 +4319,7 @@ export type Database = {
           qr_validation_url?: string | null
           resident_id: string
           resident_name: string
+          resident_snapshot?: NonNullable<Json>
           severity: string
           status?: string
           tenant_id?: string | null
@@ -4345,6 +4347,7 @@ export type Database = {
           qr_validation_url?: string | null
           resident_id?: string
           resident_name?: string
+          resident_snapshot?: NonNullable<Json>
           severity?: string
           status?: string
           tenant_id?: string | null
@@ -7338,6 +7341,7 @@ export type Database = {
         Returns: undefined
       }
       incidente_hash_canonico: { Args: { p_id: string }; Returns: string }
+      incidente_hash_conteudo: { Args: { p_id: string }; Returns: string }
       incidente_listar: { Args: Record<PropertyKey, never>; Returns: Json }
       incidente_pode_encerrar: { Args: { p_id: string }; Returns: boolean }
       incidente_reabrir: { Args: { p_id: string }; Returns: undefined }
@@ -7420,6 +7424,7 @@ export type Database = {
           qr_validation_url: string | null
           resident_id: string
           resident_name: string
+          resident_snapshot: NonNullable<Json>
           severity: string
           status: string
           tenant_id: string | null
