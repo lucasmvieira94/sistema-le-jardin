@@ -399,6 +399,7 @@ export default function FuncionarioAccess() {
               {frentes.cuidados && <FeatureCard title="Cuidados" description="Residentes, rotinas, medicamentos e agenda" icon={HeartHandshake} color="green" buttonLabel="Entrar nos Cuidados" onClick={() => navigate('/cuidados')} featured />}
             </section>
           )}
+          {pode('intercorrencias') && <FeatureCard title="Intercorrências" description="Registro, evolução e transferência hospitalar" icon={AlertTriangle} color="red" buttonLabel="Abrir" onClick={navigateToIntercorrencias} />}
           {frentes.cuidados && <details className="rounded-3xl bg-senex-soft p-4 text-white"><summary className="cursor-pointer text-lg font-semibold flex items-center gap-2"><Bell className="w-6 h-6 text-senex-light" /> Lembretes</summary><div className="mt-4 rounded-2xl bg-background p-2 text-foreground"><PainelLembretes funcionarioId={funcionarioId} funcionarioNome={funcionarioNome} onAcaoLembrete={tipo => {
             if (tipo.startsWith('ponto_') && frentes.ponto) navigateToRegistroPonto();
             else if (tipo.startsWith('prontuario_') && pode('prontuario')) navigateToProntuario();

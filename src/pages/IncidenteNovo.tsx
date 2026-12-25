@@ -104,9 +104,9 @@ export default function IncidenteNovo() {
           )}
         </fieldset>
 
-        <Opcoes titulo="Tipo de intercorrência" opcoes={TIPOS_INCIDENTE.map((t) => ({ valor: t, rotulo: t }))} valor={tipo} onChange={setTipo} />
-        <Opcoes titulo="Local" opcoes={LOCAIS_INCIDENTE.map((l) => ({ valor: l, rotulo: l }))} valor={local} onChange={setLocal} />
-        <Opcoes titulo="Gravidade" opcoes={(Object.keys(GRAVIDADES) as Gravidade[]).map((g) => ({ valor: g, rotulo: GRAVIDADES[g].rotulo }))} valor={gravidade} onChange={setGravidade} classeAtiva={(g) => GRAVIDADES[g].ativo} />
+        <Opcoes<(typeof TIPOS_INCIDENTE)[number]> titulo="Tipo de intercorrência" opcoes={TIPOS_INCIDENTE.map((t) => ({ valor: t, rotulo: t }))} valor={tipo} onChange={setTipo} />
+        <Opcoes<(typeof LOCAIS_INCIDENTE)[number]> titulo="Local" opcoes={LOCAIS_INCIDENTE.map((l) => ({ valor: l, rotulo: l }))} valor={local} onChange={setLocal} />
+        <Opcoes<Gravidade> titulo="Gravidade" opcoes={(Object.keys(GRAVIDADES) as Gravidade[]).map((g) => ({ valor: g, rotulo: GRAVIDADES[g].rotulo }))} valor={gravidade} onChange={setGravidade} classeAtiva={(g) => GRAVIDADES[g].ativo} />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5"><Label htmlFor="ocorrido">Data e hora da ocorrência</Label><Input id="ocorrido" type="datetime-local" className="h-12" value={ocorrido} onChange={(e) => setOcorrido(e.target.value)} /></div>
