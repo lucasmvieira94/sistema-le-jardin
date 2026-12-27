@@ -1,5 +1,11 @@
 # Histórico de correções e prevenção
 
+## 27/12/2026 — Confirmação automática do ponto em aparelho compartilhado
+- Entrada, início/fim de intervalo e saída agora exibem confirmação sem botão "Entendi", com contagem de 5 segundos. Ao final, o passe do portal é revogado, a sessão local é removida e a tela volta a `/funcionario-access`, pronta para outra pessoa.
+- Justificativas de atraso e de saída tardia são concluídas antes da contagem; a saída tardia continua exigindo envio. A confirmação não pode ser fechada por Escape ou toque fora.
+- Evidências: 21 testes direcionados aprovados (2 da contagem, 16 de regras de ponto e 3 da sessão) e suíte completa com 357 testes aprovados em 60 arquivos; navegador com dados fictícios confirmou entrada, início/fim de intervalo, saída e saída tardia com justificativa, retorno ao acesso e remoção da sessão. Compilação OK.
+- Limites: não houve marcação real, biometria ou localização real; o fluxo foi testado com respostas simuladas do banco. Falta publicar as telas para disponibilizar a mudança no endereço público.
+
 ## Intercorrências de Saúde e Transferência Hospitalar
 - Substitui o módulo anterior; registros antigos permanecem para consulta, com escrita bloqueada no servidor. Novo fluxo: abertura individual, evolução de sinais vitais, comunicação externa, transferência/checklist, anuência, encerramento e validação pública mínima.
 - Assinaturas derivadas do próprio passe PIN e cargo, nunca do nome escolhido no navegador; gestão por JWT opera e encerra, não assina. Exige cuidadora e enfermagem ou RT. Registro em coleta trava conteúdo; encerrado nunca admite edição/exclusão. Snapshot clínico preservado e hash canônico calculado no servidor. Cache do navegador separado por identidade/sessão.

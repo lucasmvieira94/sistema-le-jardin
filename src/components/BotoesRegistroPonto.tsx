@@ -13,6 +13,8 @@ import { carregarIdentificacaoPortal } from '@/utils/portalIdentificacao';
 import { formatInTimeZone } from 'date-fns-tz';
 import { validarGeofence, type GeofenceConfig } from '@/utils/geofence';
 import ValidacaoBiometricaDialog from '@/components/biometria/ValidacaoBiometricaDialog';
+import ConfirmacaoRegistroPonto from '@/components/ConfirmacaoRegistroPonto';
+import { encerrarPasse } from '@/utils/portalSessao';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -88,8 +90,7 @@ export default function BotoesRegistroPonto({
     pausas, pausaAberta: pausas.some(p => p.inicio && !p.fim),
   };
   const [alertaAberto, setAlertaAberto] = useState(false);
-  const [alertaInfo, setAlertaInfo] = useState({ tipo: '', horario: '' });
-  const [alertaEhPausa, setAlertaEhPausa] = useState(false);
+  const [alertaInfo, setAlertaInfo] = useState({ titulo: '', horario: '' });
   const [configuracaoCarregada, setConfiguracaoCarregada] = useState(false);
   const [configuracaoErro, setConfiguracaoErro] = useState(false);
   const [geofenceConfig, setGeofenceConfig] = useState<GeofenceConfig | null>(null);
@@ -118,14 +119,12 @@ export default function BotoesRegistroPonto({
   const [salvandoJustificativa, setSalvandoJustificativa] = useState(false);
   const { logEvent } = useAuditLog();
 
-  // Função para fechar alerta e voltar à tela inicial
-  const handleConfirmarAlerta = () => {
+  // Aparelho compartilhado: toda marcação termina a sessão após a confirmação.
+  const finalizarAposConfirmacao = async () => {
+    await encerrarPasse();
+    sessionStorage.removeItem('funcionario_session');
     setAlertaAberto(false);
-    // Em pausas (início/fim) o funcionário permanece na tela para poder
-    // iniciar/finalizar quantos intervalos forem necessários.
-    if (!alertaEhPausa) {
-      navigate('/funcionario-access');
-    }
+    navigate('/funcionario-access', { replace: true });
   };
 
   const enviarJustificativaAtraso = async () => {
@@ -153,7 +152,7 @@ export default function BotoesRegistroPonto({
       setJustificativaAberta(false);
       setJustificativaInfo(null);
       setJustificativaTexto('');
-      if (justificativaInfo.tipo === 'saida_tardia') navigate('/funcionario-access');
+      setAlertaAberto(true);
     } catch (e: any) {
       toast({ variant: 'destructive', title: 'Erro', description: e.message });
     } finally {
@@ -437,20 +436,15 @@ export default function BotoesRegistroPonto({
         if (error) throw error;
       }
 
-      const tipoNomes: Record<TipoRegistro, string> = {
-        entrada: 'Entrada',
-        pausa_inicio: 'Início do Intervalo',
-        pausa_fim: 'Fim do Intervalo',
-        saida: 'Saída'
+      const titulos: Record<TipoRegistro, string> = {
+        entrada: 'Entrada registrada!',
+        pausa_inicio: 'Início do intervalo registrado!',
+        pausa_fim: 'Fim do intervalo registrado!',
+        saida: 'Saída registrada!'
       };
+      setAlertaInfo({ titulo: titulos[tipo], horario: horario.slice(0, 5) });
 
-      // Mostrar alerta de confirmação
-      setAlertaInfo({
-        tipo: tipoNomes[tipo],
-        horario: horario.slice(0, 5)
-      });
-      setAlertaEhPausa(tipo === 'pausa_inicio' || tipo === 'pausa_fim');
-      // Saída mais de 2h após o fim da escala: justificativa obrigatória antes de sair da tela.
+      // Justificativas são concluídas antes da contagem e da saída automática.
       const escalaJornada = contexto.sugestao?.escala ?? null;
       const saidaTardia = tipo === 'saida' && exigeJustificativaSaida(escalaJornada, agora);
       if (saidaTardia) {
@@ -463,39 +457,39 @@ export default function BotoesRegistroPonto({
           tipo: 'saida_tardia',
         });
         setJustificativaTexto('');
-        setJustificativaAberta(true);
-      } else {
-        setAlertaAberto(true);
+      }
+
+      let atrasoMin = 0;
+      if (tipo === 'entrada' && horarioEntradaEscala) {
+        const [ph, pm] = horarioEntradaEscala.split(':').map(Number);
+        const [rh, rm] = horario.split(':').map(Number);
+        atrasoMin = (rh * 60 + rm) - (ph * 60 + pm);
       }
 
       await carregarStatus();
       onRegistroRealizado();
 
-      // Detectar atraso > 15min ao registrar ENTRADA e solicitar justificativa
-      if (tipo === 'entrada' && horarioEntradaEscala) {
-        const [ph, pm] = horarioEntradaEscala.split(':').map(Number);
-        const [rh, rm] = horario.split(':').map(Number);
-        const atrasoMin = (rh * 60 + rm) - (ph * 60 + pm);
-        if (atrasoMin > 15) {
-          // Buscar id do registro recém-gravado
-          const { data: reg } = await supabase
-            .from('registros_ponto')
-            .select('id')
-            .eq('funcionario_id', funcionarioId)
-            .eq('data', dataReferencia)
-            .maybeSingle();
-          setJustificativaInfo({
-            registroId: (reg as any)?.id ?? null,
-            data: dataReferencia,
-            minutosAtraso: atrasoMin,
-            horarioPrevisto: horarioEntradaEscala,
-            horarioRegistrado: horario,
-            tipo: 'atraso_entrada',
-          });
-          setJustificativaTexto('');
-          setTimeout(() => setJustificativaAberta(true), 300);
-        }
+      // Detectar atraso > 15min ao registrar ENTRADA e solicitar justificativa.
+      if (atrasoMin > 15) {
+        const { data: reg } = await supabase
+          .from('registros_ponto')
+          .select('id')
+          .eq('funcionario_id', funcionarioId)
+          .eq('data', dataReferencia)
+          .maybeSingle();
+        setJustificativaInfo({
+          registroId: (reg as any)?.id ?? null,
+          data: dataReferencia,
+          minutosAtraso: atrasoMin,
+          horarioPrevisto: horarioEntradaEscala ?? '00:00:00',
+          horarioRegistrado: horario,
+          tipo: 'atraso_entrada',
+        });
+        setJustificativaTexto('');
       }
+
+      if (saidaTardia || atrasoMin > 15) setJustificativaAberta(true);
+      else setAlertaAberto(true);
     } catch (error: any) {
       console.error('Erro ao registrar ponto:', error);
       toast({
@@ -802,27 +796,13 @@ export default function BotoesRegistroPonto({
         </div>
       )}
 
-      {/* Alerta de Confirmação */}
-      <AlertDialog open={alertaAberto} onOpenChange={setAlertaAberto}>
-        <AlertDialogContent className="max-w-sm mx-auto">
-          <AlertDialogHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-              <Check className="w-8 h-8 text-primary" />
-            </div>
-            <AlertDialogTitle className="text-xl">
-              {alertaInfo.tipo} Registrada!
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-lg">
-              Horário: <span className="font-bold text-primary">{alertaInfo.horario}</span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="sm:justify-center">
-            <AlertDialogAction className="w-full sm:w-auto" onClick={handleConfirmarAlerta}>
-              Entendi
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* Confirmação com saída automática para o próximo usuário do aparelho. */}
+      <ConfirmacaoRegistroPonto
+        aberto={alertaAberto}
+        titulo={alertaInfo.titulo}
+        horario={alertaInfo.horario}
+        onConcluir={() => { void finalizarAposConfirmacao(); }}
+      />
 
       {/* Confirmação antes de registrar SAÍDA */}
       <AlertDialog open={confirmSaidaAberto} onOpenChange={setConfirmSaidaAberto}>
@@ -879,8 +859,14 @@ export default function BotoesRegistroPonto({
       <Dialog
         open={justificativaAberta}
         onOpenChange={(o) => {
-          // Não permite fechar sem enviar
-          if (!salvandoJustificativa && justificativaInfo?.tipo !== 'saida_tardia') setJustificativaAberta(o);
+          // Saída tardia exige envio; atraso de entrada pode ser fechado, seguindo para a confirmação.
+          if (salvandoJustificativa || justificativaInfo?.tipo === 'saida_tardia') return;
+          setJustificativaAberta(o);
+          if (!o && justificativaInfo) {
+            setJustificativaInfo(null);
+            setJustificativaTexto('');
+            setAlertaAberto(true);
+          }
         }}
       >
         <DialogContent className="max-w-md">
