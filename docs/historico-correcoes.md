@@ -1,5 +1,10 @@
 # Histórico de correções e prevenção
 
+## 27/12/2026 — Ajuste visual da confirmação do ponto
+- O tipo de registro e o horário passaram a ter maior destaque na janela de confirmação; o contador ficou visualmente secundário e a espera foi reduzida de 5 para 3 segundos. A revogação do passe e o retorno automático ao acesso permanecem inalterados.
+- Evidências: testes da contagem atualizados para 3 segundos; fluxo de navegador com dados fictícios repetido para entrada, intervalos, saída e saída tardia. Compilação e suíte completa aprovadas.
+- Limites: alteração visual e de tempo, sem mudanças nas regras de ponto, biometria ou localização; não houve marcação real. Falta publicar a prévia.
+
 ## 27/12/2026 — Confirmação automática do ponto em aparelho compartilhado
 - Entrada, início/fim de intervalo e saída agora exibem confirmação sem botão "Entendi", com contagem de 5 segundos. Ao final, o passe do portal é revogado, a sessão local é removida e a tela volta a `/funcionario-access`, pronta para outra pessoa.
 - Justificativas de atraso e de saída tardia são concluídas antes da contagem; a saída tardia continua exigindo envio. A confirmação não pode ser fechada por Escape ou toque fora.

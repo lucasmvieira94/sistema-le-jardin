@@ -48,28 +48,29 @@ export default function ConfirmacaoRegistroPonto({
   return (
     <AlertDialog open={aberto} onOpenChange={() => { /* a saída é somente automática */ }}>
       <AlertDialogContent
-        className="max-w-sm mx-auto text-center"
+        className="max-w-md mx-auto text-center p-7 sm:p-8"
         onEscapeKeyDown={(event) => event.preventDefault()}
       >
         <AlertDialogHeader className="text-center">
-          <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
-            <Check className="w-8 h-8 text-primary" aria-hidden="true" />
+          <div className="mx-auto w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-5">
+            <Check className="w-10 h-10 text-primary" aria-hidden="true" />
           </div>
-          <AlertDialogTitle className="text-xl">{titulo}</AlertDialogTitle>
-          <AlertDialogDescription className="text-lg">
-            Horário: <span className="font-bold text-primary">{horario}</span>
+          <AlertDialogTitle className="text-3xl sm:text-4xl font-extrabold leading-tight text-primary">{titulo}</AlertDialogTitle>
+          <AlertDialogDescription className="text-base text-muted-foreground">
+            Horário registrado
+            <span className="mt-1 block text-5xl sm:text-6xl font-extrabold tabular-nums tracking-tight text-foreground">{horario}</span>
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="rounded-xl bg-primary/5 border border-primary/20 py-4" aria-live="polite">
+        <div className="rounded-xl bg-muted/40 border border-border py-3" aria-live="polite">
           {finalizando ? (
             <Loader2 className="w-8 h-8 mx-auto animate-spin text-primary" aria-label="Encerrando acesso" />
           ) : (
-            <p className="text-4xl font-bold tabular-nums text-primary" role="timer" aria-label={`${segundos} segundos restantes`}>
+            <p className="text-2xl font-bold tabular-nums text-muted-foreground" role="timer" aria-label={`${segundos} segundos restantes`}>
               {segundos}
             </p>
           )}
-          <p className="mt-1 text-sm font-medium">
+          <p className="mt-1 text-xs font-medium text-muted-foreground">
             {finalizando
               ? 'Encerrando seu acesso...'
               : `Voltando ao início em ${segundos} ${segundos === 1 ? 'segundo' : 'segundos'}`}

@@ -4,15 +4,15 @@ import { iniciarContagemConfirmacao, TEMPO_CONFIRMACAO_PONTO_SEGUNDOS } from '..
 describe('confirmação automática do registro de ponto', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('mostra cinco segundos e conclui uma única vez sem clique', () => {
+  it('mostra três segundos e conclui uma única vez sem clique', () => {
     vi.useFakeTimers();
     const aoTicar = vi.fn();
     const aoConcluir = vi.fn();
     const cancelar = iniciarContagemConfirmacao({ aoTicar, aoConcluir });
 
-    expect(TEMPO_CONFIRMACAO_PONTO_SEGUNDOS).toBe(5);
-    expect(aoTicar).toHaveBeenLastCalledWith(5);
-    vi.advanceTimersByTime(4000);
+    expect(TEMPO_CONFIRMACAO_PONTO_SEGUNDOS).toBe(3);
+    expect(aoTicar).toHaveBeenLastCalledWith(3);
+    vi.advanceTimersByTime(2000);
     expect(aoTicar).toHaveBeenLastCalledWith(1);
     expect(aoConcluir).not.toHaveBeenCalled();
 
@@ -20,7 +20,7 @@ describe('confirmação automática do registro de ponto', () => {
     expect(aoTicar).toHaveBeenLastCalledWith(0);
     expect(aoConcluir).toHaveBeenCalledTimes(1);
 
-    vi.advanceTimersByTime(5000);
+    vi.advanceTimersByTime(3000);
     expect(aoConcluir).toHaveBeenCalledTimes(1);
     cancelar();
   });

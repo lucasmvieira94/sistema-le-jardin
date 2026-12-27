@@ -1,5 +1,5 @@
 /** Tempo em que a confirmação fica visível antes de liberar o aparelho compartilhado. */
-export const TEMPO_CONFIRMACAO_PONTO_SEGUNDOS = 5;
+export const TEMPO_CONFIRMACAO_PONTO_SEGUNDOS = 3;
 
 interface ContagemConfirmacao {
   aoTicar: (segundos: number) => void;
@@ -8,7 +8,7 @@ interface ContagemConfirmacao {
 }
 
 /**
- * Conta cinco segundos uma única vez e devolve a limpeza do temporizador.
+ * Conta três segundos uma única vez e devolve a limpeza do temporizador.
  * A conclusão não depende de clique, evitando que o próximo usuário veja a sessão anterior.
  */
 export function iniciarContagemConfirmacao({
