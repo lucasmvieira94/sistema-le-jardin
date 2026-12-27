@@ -7,7 +7,8 @@
  */
 import QRCode from "qrcode";
 import { rodapeDocumentoHTML, type RegistroAssinaturaDocumento, type SeloAutenticidade } from "@/utils/rodapeDocumento";
-import { urlMarca } from "@/utils/marcaDocumento";
+import logoResidencial from "@/assets/le-jardin-documento.png.asset.json";
+import logoAssinatura from "@/assets/sxcare-assinatura-eletronica.jpg.asset.json";
 import { formatarTimestampDataHora } from "@/utils/formatTimestamp";
 import {
   ACOMPANHANTE, CHECKLIST_TRANSFERENCIA, CONTATO_FAMILIAR, DOMINIO_VALIDACAO, GRAVIDADES, PAPEIS,
@@ -52,11 +53,9 @@ export function montarRelatorioIncidente(d: IncidenteDetalhe, tipo: TipoRelatori
     ${linha("Situação do contato", d.family_contact_status ? CONTATO_FAMILIAR[d.family_contact_status] : "")}
     ${linha("Serviço médico acionado", d.medical_service_called)}${linha("Protocolo do atendimento", d.medical_call_protocol)}
   </table>`;
-  const assinaturas = `<h2>Assinaturas</h2><p class="termo">${esc("Declaramos, para os devidos fins assistenciais e administrativos, que as informações acima relatadas correspondem fielmente aos fatos presenciados e às condutas prestadas durante o plantão.")}</p>
-    <table class="grade"><thead><tr><th>Profissional</th><th>Função no evento</th><th>Data/hora</th><th>Código da assinatura</th></tr></thead><tbody>${d.assinaturas
-      .map((a) => `<tr><td>${esc(a.signer_name)}</td><td>${esc(PAPEIS[a.role_at_event])}</td><td>${esc(dh(a.signed_at))}</td><td class="mono">${esc(a.signature_hash)}</td></tr>`).join("")}</tbody></table>`;
+  const anuencia = `<h2>Termo de anuência</h2><p class="termo">${esc("Declaramos, para os devidos fins assistenciais e administrativos, que as informações acima relatadas correspondem fielmente aos fatos presenciados e às condutas prestadas durante o plantão.")}</p>`;
   const corpo = `
-    <header><img src="${esc(urlMarca("horizontal"))}" alt="Le Jardin Residencial Sênior" />
+    <header><img src="${esc(new URL(logoResidencial.url, window.location.origin).href)}" alt="Le Jardin Residencial Sênior" />
       <div><h1>${esc(titulo)}</h1><p>Protocolo <strong>${esc(d.protocol_code)}</strong> · Encerrado em ${esc(dh(d.closed_at))}</p></div></header>
     <h2>Residente e evento</h2><table class="dados">
       ${linha("Residente", d.resident_name)}${linha("Quarto", d.residente?.quarto)}
@@ -69,14 +68,14 @@ export function montarRelatorioIncidente(d: IncidenteDetalhe, tipo: TipoRelatori
     <h2>Sinais vitais</h2>${blocoSinais(d)}
     ${resumo ? "" : comunicacao}
     ${blocoTransferencia(d)}
-    ${resumo ? "" : assinaturas}
+    ${resumo ? "" : anuencia}
     ${rodapeDocumentoHTML(selo, assinaturasDoRodape(d))}`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"/><title>${esc(d.protocol_code)} — ${esc(titulo)}</title><style>
     @page { size: A4; margin: 14mm; }
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; font-size: ${resumo ? "9.5pt" : "10.5pt"}; color: #1a1a1a; line-height: 1.4; margin: 0; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: ${resumo ? "9.5pt" : "10.5pt"}; color: #1a1a1a; line-height: 1.4; margin: 0 auto; width: 182mm; }
     header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #008037; padding-bottom: 8px; margin-bottom: 10px; }
-    header img { height: 52px; }
+    header img { width: 200px; height: auto; flex-shrink: 0; }
     h1 { font-size: 14pt; margin: 0; } header p { margin: 2px 0 0; }
     h2 { font-size: 11pt; margin: 12px 0 4px; color: #008037; break-after: avoid; }
     h3 { font-size: 10pt; margin: 8px 0 2px; break-after: avoid; }
@@ -98,11 +97,50 @@ export async function imprimirRelatorioIncidente(d: IncidenteDetalhe, tipo: Tipo
   if (!d.document_hash_sha256) throw new Error("O relatório oficial só existe depois do encerramento.");
   const janela = window.open("", "_blank");
   if (!janela) throw new Error("Libere a abertura de janelas neste navegador para gerar o relatório.");
-  const url = urlValidacao(d.document_hash_sha256);
-  const qrDataUrl = await QRCode.toDataURL(url, { margin: 1, width: 240 });
-  janela.document.write(montarRelatorioIncidente(d, tipo, { id: d.protocol_code, hash: d.document_hash_sha256, urlVerificacao: url, qrDataUrl }));
-  janela.document.close();
-  await Promise.all(Array.from(janela.document.images).map((img) => img.decode().catch(() => undefined)));
-  janela.focus();
-  janela.print();
+  try {
+    // Embed the shared branding bytes fetched by the app. about:blank popups can
+    // refuse requests to local/private hosts even when the opener can read them.
+    const carregarImagem = async (src: string): Promise<string> => {
+      const response = await fetch(new URL(src, window.location.origin).href);
+      if (!response.ok) throw new Error("Não foi possível carregar a logomarca do documento.");
+      const blob = await response.blob();
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Não foi possível ler a logomarca do documento."));
+        reader.readAsDataURL(blob);
+      });
+    };
+    const [marca, assinatura] = await Promise.all([carregarImagem(logoResidencial.url), carregarImagem(logoAssinatura.url)]);
+    const url = urlValidacao(d.document_hash_sha256);
+    const qrDataUrl = await QRCode.toDataURL(url, { margin: 1, width: 240 });
+    const html = montarRelatorioIncidente(d, tipo, { id: d.protocol_code, hash: d.document_hash_sha256, urlVerificacao: url, qrDataUrl })
+      .replace(new URL(logoResidencial.url, window.location.origin).href, marca)
+      .replace(new URL(logoAssinatura.url, window.location.origin).href, assinatura);
+    janela.document.write(html);
+    janela.document.close();
+    await Promise.all(Array.from(janela.document.images).map((img) => img.decode()));
+    if (tipo === "transferencia") {
+      // Fit the complete summary on A4, never crop clinical information.
+      const folha = janela.document.createElement("div");
+      while (janela.document.body.firstChild) folha.appendChild(janela.document.body.firstChild);
+      janela.document.body.appendChild(folha);
+      const altura = folha.getBoundingClientRect().height;
+      const disponivel = 1000;
+      const escala = Math.min(1, disponivel / altura);
+      if (escala < 0.75) throw new Error("O conteúdo ficou extenso para uma página legível. Gere o Relatório Completo para não perder informações.");
+      if (escala < 1) {
+        folha.style.transformOrigin = "top left";
+        folha.style.transform = `scale(${escala})`;
+        folha.style.width = `${182 / escala}mm`;
+        janela.document.body.style.height = `${folha.getBoundingClientRect().height}px`;
+        folha.style.position = "absolute";
+      }
+    }
+    janela.focus();
+    janela.print();
+  } catch (error) {
+    janela.close();
+    throw error;
+  }
 }

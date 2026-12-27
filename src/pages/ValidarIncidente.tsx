@@ -69,6 +69,7 @@ export default function ValidarIncidente() {
                   {(data.assinaturas ?? []).map((a, i) => <li key={i} className="rounded-md border p-2"><span className="font-medium">{a.nome}</span> — {PAPEIS[a.papel] ?? a.papel}<br /><span className="text-xs text-muted-foreground">{formatarTimestampDataHora(a.assinado_em)}</span></li>)}
                 </ul>
               </div>
+              <p className="text-xs text-muted-foreground">Esta consulta confirma a integridade do registro original no sistema. Compare os dados desta consulta com a via recebida.</p>
               <div><h2 className="text-xs text-muted-foreground">Código SHA-256</h2><p className="break-all font-mono text-xs">{data.hash}</p></div>
             </CardContent></Card>
           </>

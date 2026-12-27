@@ -1,5 +1,11 @@
 # Histórico de correções e prevenção
 
+## Intercorrências de Saúde e Transferência Hospitalar
+- Substitui o módulo anterior; registros antigos permanecem para consulta, com escrita bloqueada no servidor. Novo fluxo: abertura individual, evolução de sinais vitais, comunicação externa, transferência/checklist, anuência, encerramento e validação pública mínima.
+- Assinaturas derivadas do próprio passe PIN e cargo, nunca do nome escolhido no navegador; gestão por JWT opera e encerra, não assina. Exige cuidadora e enfermagem ou RT. Registro em coleta trava conteúdo; encerrado nunca admite edição/exclusão. Snapshot clínico preservado e hash canônico calculado no servidor. Cache do navegador separado por identidade/sessão.
+- Evidências: 26 testes direcionados aprovados, incluindo migrações reais em PGlite; navegador com dados fictícios em 1280x1800 e 390x844 confirmou abertura, aferição, transferência, dupla assinatura, encerramento e validação pública sem relato clínico. Duas vias impressas com logo Le Jardin, um QR e um espaço SXCare; resumo de transferência com uma página A4. Revisão independente sem achados críticos/altos. Compilação OK. Monitor não retornou erros relacionados.
+- Limites: não houve gravação clínica nem assinatura real; acesso de gestão real não testado. Cadastro de Rosângela segue inativo: reativação e atribuição do cargo RT dependem do gestor. Hash atesta o registro canônico, não os bytes da via impressa. O resumo recusa redução ilegível para conteúdo extenso e orienta o relatório completo. Avisos de segurança anteriores não foram alterados.
+
 ## 18/12/2026 — Marca do residencial e espaço único de assinatura
 - Causa: os arquivos `public/marca-*.png`, exclusivos dos documentos, haviam sido substituídos pela marca SenexCare. Restaurada a marca Le Jardin; marcas do sistema, ícone e favicon preservados.
 - Contratos e distratos enviam só o corpo para assinatura. Vias HTML e finais do servidor substituem rodapés `.autenticidade` já embutidos por um rodapé único: um QR Code e um espaço SXCare com todas as assinaturas efetivas. O texto sem assinatura não declara autoria; novas vias atualizam o mesmo espaço. Advertências imprimem assinaturas no rodapé, não em outro campo. Manifesto inclui todos os signatários no rodapé.

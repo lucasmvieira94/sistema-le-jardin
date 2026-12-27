@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { useTenantContext } from "@/contexts/TenantContext";
 import type { IncidenteDetalhe, IncidenteResumo } from "@/utils/incidentesSaude";
 
 export interface ResidenteIncidente {
@@ -13,19 +15,37 @@ export async function rpcIncidente<T>(nome: string, args?: Record<string, unknow
   return data as T;
 }
 
-export const useIncidentes = () =>
-  useQuery({ queryKey: ["incidentes-saude"], queryFn: () => rpcIncidente<IncidenteResumo[]>("incidente_listar") });
+/** Cache is scoped to the signed-in user/PIN session and the selected institution. */
+function useIdentidadeConsulta() {
+  const { user } = useAuthSession();
+  const { tenantId } = useTenantContext();
+  let portal = "sem-passe";
+  try {
+    const sessao = JSON.parse(sessionStorage.getItem("funcionario_session") ?? "null");
+    if (sessao?.id) portal = `${sessao.id}:${sessao.timestamp}`;
+  } catch { /* The server will refuse an invalid pass. */ }
+  return [user?.id ?? portal, tenantId];
+}
 
-export const useIncidente = (id: string | undefined) =>
-  useQuery({
-    queryKey: ["incidente-saude", id],
+export function useIncidentes() {
+  const identidade = useIdentidadeConsulta();
+  return useQuery({ queryKey: ["incidentes-saude", ...identidade], queryFn: () => rpcIncidente<IncidenteResumo[]>("incidente_listar"), gcTime: 0 });
+}
+
+export function useIncidente(id: string | undefined) {
+  const identidade = useIdentidadeConsulta();
+  return useQuery({
+    queryKey: ["incidente-saude", id, ...identidade],
     queryFn: () => rpcIncidente<IncidenteDetalhe>("incidente_detalhe", { p_id: id }),
     enabled: !!id && /^[0-9a-f-]{36}$/i.test(id),
-    retry: false,
+    retry: false, gcTime: 0,
   });
+}
 
-export const useResidentesIncidente = () =>
-  useQuery({ queryKey: ["incidentes-saude-residentes"], queryFn: () => rpcIncidente<ResidenteIncidente[]>("incidente_residentes") });
+export function useResidentesIncidente() {
+  const identidade = useIdentidadeConsulta();
+  return useQuery({ queryKey: ["incidentes-saude-residentes", ...identidade], queryFn: () => rpcIncidente<ResidenteIncidente[]>("incidente_residentes"), gcTime: 0 });
+}
 
 /** Executa uma ação sobre a intercorrência e atualiza lista e detalhe. */
 export function useAcaoIncidente(id?: string) {

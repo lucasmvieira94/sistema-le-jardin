@@ -1,5 +1,7 @@
 # Decisões técnicas
 
+- Health incidents use tenant-scoped `incidente_*` RPCs with PIN-derived signer roles, immutable closed content and frozen resident snapshots; SHA-256 attests the canonical server record, not uploaded PDF bytes. Printed copies share the document footer and embed branding bytes to avoid popup image failures.
+
 - Rosa uses PIN-scoped history and server Gateway read tools with AI Elements; only managers approve generic learning. Update `supabase/functions/rosa-assistente/conhecimento.ts` with every portal feature change to keep guidance current.
 
 - Protected-area contacts share one typed configuration and reusable portal section, keeping emergency dial links and contractor details consistent across views.

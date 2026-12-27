@@ -38,3 +38,6 @@ y = t.fechar();
 
 - A marca SenexCare fica somente nas telas, ícone e favicon do sistema. `public/marca-*.png` é exclusivo da marca do residencial; não substituir esses arquivos ao alterar a marca do sistema.
 - Vias assinadas removem o rodapé HTML de autenticidade anterior antes de aplicar o rodapé único assinado; preservar o hash do conteúdo original e vias finais já armazenadas.
+
+## Intercorrências de Saúde
+Relatório completo e resumo hospitalar usam a marca Le Jardin e o rodapé SXCare compartilhado, com um QR e as assinaturas no mesmo espaço. Imagens são incorporadas à janela de impressão. SHA-256 valida o conteúdo canônico congelado no servidor (não o arquivo impresso); a página pública exibe só protocolo, iniciais e profissionais. Resumo é ajustado a uma página A4 sem cortar conteúdo; se a redução ficar ilegível, gerar o relatório completo.
